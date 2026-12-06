@@ -171,6 +171,29 @@ pub const HUD_TRACKING: f32 = 0.8;
 
 // colour math here---
 
+pub fn luminance(c: Color32) -> f32 {
+    let ch = |v: u8| {
+        let s = v as f32 / 255.0;
+        if s <= 0.03928 {
+            s / 12.92
+        } else {
+            ((s + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * ch(c.r()) + 0.7152 * ch(c.g()) + 0.0722 * ch(c.b())
+}
+
+pub fn over_ground(top: Color32, ground: Color32) -> Color32 {
+    let k = 1.0 - top.a() as f32 / 255.0;
+    let m = |t: u8, g: u8| (t as f32 + g as f32 * k).round().min(255.0) as u8;
+    Color32::from_rgb(m(top.r(), ground.r()), m(top.g(), ground.g()), m(top.b(), ground.b()))
+}
+
+pub fn contrast(a: Color32, b: Color32) -> f32 {
+    let (x, y) = (luminance(a), luminance(b));
+    (x.max(y) + 0.05) / (x.min(y) + 0.05)
+}
+
 pub fn wash(col: Color32, alpha: u8) -> Color32 {
     Color32::from_rgba_unmultiplied(col.r(), col.g(), col.b(), alpha)
 }
@@ -339,33 +362,24 @@ pub fn surface(painter: &egui::Painter, rect: Rect, radius: f32, lift: Lift) {
     painter.rect_stroke(rect.shrink(0.5), Rounding::same(radius), Stroke::new(tokens::LINE, p.line));
 }
 
-pub fn tile(painter: &egui::Painter, rect: Rect, radius: f32, i: usize) {
-    painter.rect_filled(rect, Rounding::same(radius), pal().tile(i));
+pub fn tile(painter: &egui::Painter, rect: Rect, radius: f32, _i: usize) {
+    surface(painter, rect, radius, Lift::Flat);
 }
 
 pub fn glass(painter: &egui::Painter, rect: Rect, radius: f32) {
     let p = pal();
     shadow(painter, rect, radius, Lift::Float);
-    painter.rect_filled(rect, Rounding::same(radius), p.glass);
-    painter.rect_stroke(rect.shrink(0.5), Rounding::same(radius), Stroke::new(tokens::LINE, p.glass_line));
+    painter.rect_filled(rect, Rounding::same(radius), p.menu_bg);
+    painter.rect_stroke(rect.shrink(0.5), Rounding::same(radius), Stroke::new(tokens::LINE, p.line_strong));
 }
 
-pub fn glass_highlight(painter: &egui::Painter, rect: Rect, radius: f32) {
-    let p = pal();
-    let r = radius.min(rect.height() * 0.5).min(rect.width() * 0.5);
-    let y = rect.top() + 1.0;
-    let a = if p.dark { 60 } else { 230 };
-    painter.line_segment(
-        [Pos2::new(rect.left() + r * 0.8, y), Pos2::new(rect.right() - r * 0.8, y)],
-        Stroke::new(1.0_f32, css_rgba(255, 255, 255, a)),
-    );
-}
+pub fn glass_highlight(_painter: &egui::Painter, _rect: Rect, _radius: f32) {}
 
 pub fn glass_frame(radius: f32) -> egui::Frame {
     let p = pal();
     egui::Frame::none()
-        .fill(p.glass)
-        .stroke(Stroke::new(1.0_f32, p.glass_line))
+        .fill(p.menu_bg)
+        .stroke(Stroke::new(tokens::LINE, p.line_strong))
         .rounding(Rounding::same(radius))
         .shadow(shadow_of(Lift::Float))
 }
@@ -583,12 +597,12 @@ pub fn apply(ctx: &egui::Context) {
     let r = Rounding::same(R_SM);
     v.override_text_color = Some(p.text);
     v.panel_fill = Color32::TRANSPARENT;
-    v.window_fill = p.deep;
+    v.window_fill = p.menu_bg;
     v.extreme_bg_color = if p.dark { p.void } else { p.deep };
     v.faint_bg_color = p.panel_2;
-    v.window_stroke = if p.dark { Stroke::new(1.0_f32, p.line) } else { Stroke::NONE };
-    v.window_rounding = Rounding::same(R_LG);
-    v.menu_rounding = Rounding::same(R_MD);
+    v.window_stroke = Stroke::new(tokens::LINE, p.line_strong);
+    v.window_rounding = Rounding::same(R_XL);
+    v.menu_rounding = Rounding::same(R_XS);
     v.selection.bg_fill = wash(p.signal, if p.dark { 110 } else { 80 });
     v.selection.stroke = Stroke::new(1.0_f32, p.signal_hi);
     v.hyperlink_color = p.signal_hi;

@@ -11,6 +11,7 @@ pub mod keys;
 pub mod mark;
 pub mod mesh;
 pub mod os;
+pub mod parts;
 pub mod settings;
 pub mod splash;
 pub mod theme;

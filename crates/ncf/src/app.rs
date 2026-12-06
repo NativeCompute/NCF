@@ -117,6 +117,10 @@ impl Shell {
         self.deck.warn(title, body);
     }
 
+    pub fn offer(&mut self, title: &str, body: &str, label: &str, action: &str) {
+        self.deck.offer(title, body, Tone::Info, label, action.to_string());
+    }
+
     pub fn ask(&mut self, title: &str, body: &str, yes: &str, danger: bool, action: &str) {
         let tone = if danger { Tone::Danger } else { Tone::Info };
         self.deck.ask(title, body, yes, tone, action.to_string());
@@ -575,42 +579,45 @@ fn settings_window<A: NcfApp>(ctx: &egui::Context, app: &mut A, shell: &mut Shel
         .show(ctx, |ui| {
             ui.set_opacity(0.2 + 0.8 * t);
             let (win, _) = ui.allocate_exact_size(rect.size(), Sense::click());
+            let round = egui::Rounding::same(theme::R_XL);
             theme::shadow(ui.painter(), win, theme::R_XL, theme::Lift::Lift);
-            ui.painter().rect_filled(win, egui::Rounding::same(theme::R_XL), if p.dark { p.deep } else { p.panel_2 });
-            if p.dark {
-                ui.painter().rect_stroke(win.shrink(0.5), egui::Rounding::same(theme::R_XL), Stroke::new(1.0_f32, p.line));
-            }
+            ui.painter().rect_filled(win, round, p.menu_bg);
+            ui.painter().rect_stroke(win.shrink(0.5), round, Stroke::new(crate::tokens::LINE, p.line_strong));
 
-            let head = Rect::from_min_size(win.min, Vec2::new(win.width(), 60.0));
-            let mut h = ui.new_child(egui::UiBuilder::new().max_rect(head.shrink2(Vec2::new(24.0, 0.0))).layout(Layout::left_to_right(Align::Center)));
-            h.spacing_mut().item_spacing.x = 10.0;
-            h.add(egui::Label::new(ui::display_text("Settings", theme::T_H + 5.0, p.text)));
-            ui::hud(&mut h, &format!("{} / {}", shell.info.name, if p.dark { "dark" } else { "light" }), None);
+            let head_h = ui::DIALOG_HEAD.y * 2.0 + ui::ICON_BUTTON_SM;
+            let head = Rect::from_min_size(win.min, Vec2::new(win.width(), head_h));
+            let mut h = ui.new_child(egui::UiBuilder::new().max_rect(head.shrink2(Vec2::new(ui::DIALOG_HEAD.x, 0.0))).layout(Layout::left_to_right(Align::Center)));
+            let title = theme::type_galley(ctx, "Settings", crate::tokens::TYPE_DIALOG, p.text);
+            let (tr, _) = h.allocate_exact_size(title.rect.size(), Sense::hover());
+            h.painter().galley(tr.min, title, p.text);
             h.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if ui::icon_button(ui, Icon::Close, "Close · Esc", 28.0) {
+                if ui::icon_button(ui, Icon::Close, "Close · Esc", ui::ICON_BUTTON_SM) {
                     shell.settings_open = false;
                 }
             });
+            ui.painter().line_segment([Pos2::new(win.left(), head.bottom() - 0.5), Pos2::new(win.right(), head.bottom() - 0.5)], Stroke::new(crate::tokens::LINE, p.line));
 
-            let nav = Rect::from_min_max(Pos2::new(win.left() + 14.0, head.bottom()), Pos2::new(win.left() + 198.0, win.bottom() - 14.0));
+            let nav = Rect::from_min_max(Pos2::new(win.left() + 14.0, head.bottom() + 14.0), Pos2::new(win.left() + 14.0 + ui::SETTINGS_NAV_W, win.bottom() - 14.0));
             let mut n = ui.new_child(egui::UiBuilder::new().max_rect(nav).layout(Layout::top_down(Align::Min)));
             if let Some(k) = ui::vertical_tabs(&mut n, &tabs, current) {
                 shell.settings_tab = tabs[k].0.to_string();
             }
-            theme::tracked_text(
-                ui.painter(),
-                Pos2::new(nav.left() + 10.0, nav.bottom() - 16.0),
-                &format!("{} {}", shell.info.name, shell.info.version),
-                theme::font_hud(theme::T_MICRO),
+            ui.painter().text(
+                Pos2::new(nav.left() + 10.0, nav.bottom() - 8.0),
+                egui::Align2::LEFT_CENTER,
+                format!("{} {}", shell.info.name, shell.info.version),
+                theme::font(theme::T_CAP),
                 p.text_3,
-                0.8,
             );
+            let split = nav.right() + 14.0;
+            ui.painter().line_segment([Pos2::new(split + 0.5, head.bottom()), Pos2::new(split + 0.5, win.bottom() - theme::R_XL)], Stroke::new(crate::tokens::LINE, p.line));
 
-            let pane = Rect::from_min_max(Pos2::new(nav.right() + 14.0, head.bottom()), Pos2::new(win.right() - 14.0, win.bottom() - 14.0));
-            theme::surface(ui.painter(), pane, theme::R_LG, theme::Lift::Flat);
-            let mut pane_ui = ui.new_child(egui::UiBuilder::new().max_rect(pane.shrink2(Vec2::new(22.0, 18.0))).layout(Layout::top_down(Align::Min)));
+            let pane = Rect::from_min_max(Pos2::new(split + 1.0, head.bottom()), Pos2::new(win.right(), win.bottom() - 6.0));
+            let mut pane_ui = ui.new_child(egui::UiBuilder::new().max_rect(pane.shrink2(Vec2::new(crate::tokens::LAYOUT_DIALOG_PAD, 18.0))).layout(Layout::top_down(Align::Min)));
             let name = tabs[current].0;
-            pane_ui.add(egui::Label::new(ui::display_text(name, theme::T_H + 3.0, p.text)));
+            let g = theme::type_galley(ctx, name, crate::tokens::TYPE_SECTION, p.text);
+            let (nr, _) = pane_ui.allocate_exact_size(g.rect.size(), Sense::hover());
+            pane_ui.painter().galley(nr.min, g, p.text);
             pane_ui.add_space(4.0);
             egui::ScrollArea::vertical().id_salt(("ncf-settings-pane", current)).auto_shrink([false, false]).show(&mut pane_ui, |ui| {
                 ui.set_max_width(ui.available_width() - 14.0);

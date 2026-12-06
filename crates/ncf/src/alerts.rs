@@ -2,18 +2,36 @@
 
 use web_time::{Duration, Instant};
 
-use eframe::egui::{self, Align, Color32, Layout, Pos2, Rect, Sense, Vec2};
+use eframe::egui::{self, Align, Color32, Layout, Pos2, Rect, Sense, Stroke, Vec2};
 
 use crate::anim;
+use crate::icons::{self, Icon};
+use crate::ui::{Btn, Size};
 use crate::theme::{self, pal};
 
 const TOAST_TTL: Duration = Duration::from_millis(3400);
-const RISE: f32 = 0.42;
-const FALL: f32 = 0.22;
-const CARD_W: f32 = 400.0;
-const TOAST_H: f32 = 36.0;
-const PAD: f32 = 16.0;
-const GAP: f32 = 12.0;
+const EDGE: f32 = 20.0;
+const STACK_GAP: f32 = 8.0;
+const TOAST_ICON: f32 = 16.0;
+const CHIP: f32 = 44.0;
+
+pub const TOAST_RISE: f32 = 8.0;
+pub const TOAST_DROP: f32 = 6.0;
+
+pub fn toast_motion(secs: f32, leaving: bool) -> (f32, f32) {
+    if !anim::enabled() {
+        return if leaving && secs >= crate::tokens::MOTION_TOAST_OUT { (TOAST_DROP, 0.0) } else { (0.0, 1.0) };
+    }
+    if leaving {
+        let t = (secs / crate::tokens::MOTION_TOAST_OUT).clamp(0.0, 1.0);
+        let e = t * t;
+        (TOAST_DROP * e, 1.0 - e)
+    } else {
+        let t = (secs / crate::tokens::MOTION_TOAST_IN).clamp(0.0, 1.0);
+        let e = 1.0 - (1.0 - t).powi(3);
+        (TOAST_RISE * (1.0 - e), e)
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tone {
@@ -24,24 +42,6 @@ pub enum Tone {
 }
 
 impl Tone {
-    fn accent(self) -> Color32 {
-        let p = pal();
-        match self {
-            Tone::Ok => p.ok,
-            Tone::Info => p.signal,
-            Tone::Warn => p.warn,
-            Tone::Danger => p.danger,
-        }
-    }
-    fn ink(self) -> Color32 {
-        let p = pal();
-        match self {
-            Tone::Ok => p.ok,
-            Tone::Info => p.signal_hi,
-            Tone::Warn => p.warn,
-            Tone::Danger => if p.dark { p.danger_hi } else { p.danger },
-        }
-    }
     pub fn label(self) -> &'static str {
         match self {
             Tone::Ok => "Done",
@@ -50,11 +50,24 @@ impl Tone {
             Tone::Danger => "Error",
         }
     }
-    fn ask_label(self) -> &'static str {
+
+    pub fn toast_icon(self) -> (Icon, Color32) {
+        let p = pal();
+        let readable = |c: Color32| if theme::contrast(c, p.toast_bg) >= 3.0 { c } else { p.toast_text };
         match self {
-            Tone::Danger => "Careful",
-            Tone::Warn => "Warning",
-            _ => "Confirm",
+            Tone::Ok => (Icon::Check, p.toast_ok),
+            Tone::Info => (Icon::Info, p.toast_text),
+            Tone::Warn => (Icon::Warning, readable(p.warn)),
+            Tone::Danger => (Icon::Warning, readable(if p.dark { p.danger_hi } else { p.danger })),
+        }
+    }
+
+    pub fn ask_chip(self) -> (Icon, Color32, Color32) {
+        let p = pal();
+        match self {
+            Tone::Danger => (Icon::Warning, p.danger_soft, p.danger_hi),
+            Tone::Warn => (Icon::Warning, p.signal_soft, p.signal_hi),
+            _ => (Icon::Info, p.signal_soft, p.signal_hi),
         }
     }
 }
@@ -66,7 +79,9 @@ struct Prompt {
 }
 
 enum Kind<A> {
-    Toast,
+    Toast {
+        offer: Option<(String, A)>,
+    },
     Ask {
         yes: String,
         action: A,
@@ -132,11 +147,15 @@ impl<A> Deck<A> {
     }
 
     pub fn say(&mut self, title: &str, body: &str, tone: Tone) {
-        self.push(Kind::Toast, title, body, tone);
+        self.push(Kind::Toast { offer: None }, title, body, tone);
     }
 
     pub fn ok(&mut self, title: &str, body: &str) {
         self.say(title, body, Tone::Ok);
+    }
+
+    pub fn offer(&mut self, title: &str, body: &str, tone: Tone, label: &str, action: A) {
+        self.push(Kind::Toast { offer: Some((label.to_string(), action)) }, title, body, tone);
     }
 
     pub fn warn(&mut self, title: &str, body: &str) {
@@ -210,12 +229,12 @@ impl<A> Deck<A> {
                 action,
                 text: text.or_else(|| prompt.map(|q| q.text)),
             }),
-            Kind::Toast => None,
+            Kind::Toast { .. } => None,
         }
     }
 
     pub fn show(&mut self, ctx: &egui::Context) -> Option<Answer<A>> {
-        let fall = Duration::from_secs_f32(FALL);
+        let fall = Duration::from_secs_f32(crate::tokens::MOTION_TOAST_OUT);
         self.items.retain(|i| match i.dying {
             Some(t) => t.elapsed() < fall,
             None => true,
@@ -234,7 +253,7 @@ impl<A> Deck<A> {
         let modal = self.items.iter().any(|i| i.modal() && i.dying.is_none());
 
         if modal {
-            let veil = anim::ease(ctx, "ncf-veil", true, 0.24);
+            let veil = anim::ease(ctx, "ncf-veil", true, crate::tokens::MOTION_BASE);
             egui::Area::new(egui::Id::new("ncf-scrim"))
                 .order(egui::Order::Foreground)
                 .fixed_pos(screen.min)
@@ -252,44 +271,33 @@ impl<A> Deck<A> {
         let mut dismiss: Option<u64> = None;
         let mut confirm: Option<u64> = None;
 
-        let mut toast_y = screen.bottom() - 96.0;
+        let mut toast_y = screen.bottom() - EDGE;
 
         for idx in (0..self.items.len()).rev() {
             let (id, is_modal) = (self.items[idx].id, self.items[idx].modal());
-            let raw = if let Some(d) = self.items[idx].dying {
-                1.0 - (d.elapsed().as_secs_f32() / FALL).clamp(0.0, 1.0)
-            } else {
-                (self.items[idx].born.elapsed().as_secs_f32() / RISE).clamp(0.0, 1.0)
-            };
             let leaving = self.items[idx].dying.is_some();
-            let eased = if !anim::enabled() {
-                1.0
-            } else if leaving {
-                anim::smootherstep(raw)
-            } else if is_modal {
-                anim::ease_out_back(raw)
-            } else {
-                anim::pop(raw)
+            let secs = match self.items[idx].dying {
+                Some(d) => d.elapsed().as_secs_f32(),
+                None => self.items[idx].born.elapsed().as_secs_f32(),
             };
-
             let size = self.card_size(ctx, idx);
-            let rect = if is_modal {
-                let scale = 0.90 + 0.10 * eased;
-                Rect::from_center_size(
-                    Pos2::new(screen.center().x, screen.center().y - 10.0),
-                    size * scale,
-                )
+            let (rect, alpha) = if is_modal {
+                let t = if leaving {
+                    1.0 - (secs / crate::tokens::MOTION_TOAST_OUT).clamp(0.0, 1.0)
+                } else {
+                    (secs / crate::tokens::MOTION_BASE).clamp(0.0, 1.0)
+                };
+                let e = if anim::enabled() { 1.0 - (1.0 - t).powi(3) } else if leaving { t } else { 1.0 };
+                let scale = 0.97 + 0.03 * e;
+                (Rect::from_center_size(screen.center(), size * scale), e)
             } else {
+                let (offset, alpha) = toast_motion(secs, leaving);
                 let rest = toast_y - size.y;
-                let lift = (1.0 - eased) * (size.y + 26.0);
-                toast_y = rest - 8.0;
-                Rect::from_min_size(
-                    Pos2::new(screen.center().x - size.x * 0.5, rest + lift),
-                    size,
-                )
+                toast_y = rest - STACK_GAP;
+                (Rect::from_min_size(Pos2::new(screen.right() - EDGE - size.x, rest + offset), size), alpha)
             };
 
-            match self.card(ctx, idx, rect) {
+            match self.card(ctx, idx, rect, alpha) {
                 CardOut::None => {}
                 CardOut::Dismiss => dismiss = Some(id),
                 CardOut::Confirm => confirm = Some(id),
@@ -303,11 +311,17 @@ impl<A> Deck<A> {
         if let Some(id) = confirm {
             if let Some(pos) = self.items.iter().position(|i| i.id == id) {
                 let item = self.items.remove(pos);
-                if let Kind::Ask { action, prompt, .. } = item.kind {
-                    answer = Some(Answer {
-                        action,
-                        text: prompt.map(|p| p.text),
-                    });
+                match item.kind {
+                    Kind::Ask { action, prompt, .. } => {
+                        answer = Some(Answer {
+                            action,
+                            text: prompt.map(|p| p.text),
+                        });
+                    }
+                    Kind::Toast { offer: Some((_, action)) } => {
+                        answer = Some(Answer { action, text: None });
+                    }
+                    Kind::Toast { offer: None } => {}
                 }
             }
         } else if let Some(id) = dismiss {
@@ -324,35 +338,37 @@ impl<A> Deck<A> {
             if text.is_empty() {
                 0.0
             } else {
-                ctx.fonts(|f| f.layout_no_wrap(text.to_string(), font, Color32::WHITE).rect.width())
+                theme::tracked_width(ctx, text, font, 0.0)
             }
         };
-        if !item.modal() {
-            let label = theme::tracked_width(ctx, item.tone.label(), theme::font_hud(theme::T_MICRO), 0.8) + 14.0;
-            let title = width_of(&item.title, theme::font_semi(theme::T_SM));
-            let body = width_of(&crate::ui::elide(&item.body, 46), theme::font(theme::T_CAP));
-            let w = (PAD + label + GAP + title + if body > 0.0 { 10.0 + body } else { 0.0 } + PAD).clamp(200.0, 520.0);
-            return Vec2::new(w, TOAST_H);
+        if let Kind::Toast { offer } = &item.kind {
+            let title = width_of(&item.title, theme::font_med(theme::T_SM));
+            let body = width_of(&crate::ui::elide(&item.body, 46), theme::font(theme::T_SM));
+            let action = offer.as_ref().map(|(l, _)| width_of(l, theme::font_type(crate::tokens::TYPE_BUTTON_SM)) + 24.0 + 10.0).unwrap_or(0.0);
+            let right = if offer.is_some() { 8.0 } else { 14.0 };
+            let w = (14.0 + TOAST_ICON + 10.0 + title + if body > 0.0 { 8.0 + body } else { 0.0 } + action + right).clamp(200.0, 520.0);
+            let h = 16.0 + if offer.is_some() { Size::Sm.height() } else { 24.0 };
+            return Vec2::new(w, h);
         }
 
-        let wrap = CARD_W - PAD * 2.0;
+        let width = crate::tokens::LAYOUT_DIALOG_SM_W;
+        let wrap = width - crate::tokens::LAYOUT_DIALOG_PAD * 2.0;
+        let title_h = theme::type_galley(ctx, &item.title, crate::tokens::TYPE_DIALOG, Color32::WHITE).rect.height();
         let body_h = if item.body.is_empty() {
             0.0
         } else {
-            ctx.fonts(|f| f.layout(item.body.clone(), theme::font(theme::T_CAP + 1.0), Color32::WHITE, wrap).rect.height()) + 10.0
+            ctx.fonts(|f| f.layout(item.body.clone(), theme::font(theme::T_BODY), Color32::WHITE, wrap).rect.height()) + 6.0
         };
-        let mut h = 22.0 + 22.0 + 32.0 + body_h + 4.0 + 30.0 + 20.0;
-        if let Kind::Ask { prompt: Some(_), .. } = &item.kind {
-            h += 40.0;
-        }
-        Vec2::new(CARD_W, h)
+        let prompt_h = if let Kind::Ask { prompt: Some(_), .. } = &item.kind { 14.0 + crate::tokens::LAYOUT_CONTROL_H } else { 0.0 };
+        let pad = crate::tokens::LAYOUT_DIALOG_PAD;
+        let h = pad + CHIP + 14.0 + title_h + body_h + prompt_h + pad + FOOT_PAD_Y * 2.0 + Size::Md.height();
+        Vec2::new(width, h)
     }
 
-    fn card(&mut self, ctx: &egui::Context, idx: usize, rect: Rect) -> CardOut {
+    fn card(&mut self, ctx: &egui::Context, idx: usize, rect: Rect, alpha: f32) -> CardOut {
         let p = pal();
         let mut out = CardOut::None;
         let tone = self.items[idx].tone;
-        let accent = tone.accent();
         let is_modal = self.items[idx].modal();
 
         egui::Area::new(egui::Id::new(("ncf-alert", self.items[idx].id)))
@@ -361,63 +377,72 @@ impl<A> Deck<A> {
             .movable(false)
             .show(ctx, |ui| {
                 ui.set_width(rect.width());
-                let painter = ui.painter();
+                ui.multiply_opacity(alpha);
+                let painter = ui.painter().clone();
 
                 if !is_modal {
-                    theme::surface(painter, rect, rect.height() * 0.5, theme::Lift::Lift);
+                    let round = egui::Rounding::same(theme::R_MD);
+                    theme::shadow(&painter, rect, theme::R_MD, theme::Lift::Float);
+                    painter.rect_filled(rect, round, p.toast_bg);
                     let mid = rect.center().y;
-                    painter.circle_filled(Pos2::new(rect.left() + PAD + 3.0, mid), 4.0, accent);
-                    let label = theme::tracked_text(painter, Pos2::new(rect.left() + PAD + 14.0, mid), tone.label(), theme::font_hud(theme::T_MICRO), tone.ink(), 0.8);
-                    let x = rect.left() + PAD + 14.0 + label + GAP;
-                    let title = painter.layout_no_wrap(self.items[idx].title.clone(), theme::font_semi(theme::T_SM), p.text);
-                    let tw = title.rect.width();
-                    painter.galley(Pos2::new(x, mid - title.rect.height() * 0.5), title, p.text);
+                    let (icon, ink) = tone.toast_icon();
+                    icons::draw(&painter, Rect::from_center_size(Pos2::new(rect.left() + 14.0 + TOAST_ICON * 0.5, mid), Vec2::splat(TOAST_ICON)), icon, ink);
+                    let x = rect.left() + 14.0 + TOAST_ICON + 10.0;
+                    let tw = theme::tracked_text(&painter, Pos2::new(x, mid), &self.items[idx].title, theme::font_med(theme::T_SM), p.toast_text, 0.0);
                     if !self.items[idx].body.is_empty() {
-                        painter.text(
-                            Pos2::new(x + tw + 10.0, mid),
-                            egui::Align2::LEFT_CENTER,
-                            crate::ui::elide(&self.items[idx].body, 46),
-                            theme::font(theme::T_CAP),
-                            p.text_3,
-                        );
+                        theme::tracked_text(&painter, Pos2::new(x + tw + 8.0, mid), &crate::ui::elide(&self.items[idx].body, 46), theme::font(theme::T_SM), theme::wash(p.toast_text, 170), 0.0);
                     }
                     let (_, resp) = ui.allocate_exact_size(rect.size(), Sense::click());
-                    if resp.clicked() {
+                    if let Kind::Toast { offer: Some((label, _)) } = &self.items[idx].kind {
+                        let font = theme::font_type(crate::tokens::TYPE_BUTTON_SM);
+                        let w = theme::tracked_width(ctx, label, font.clone(), 0.0) + 24.0;
+                        let b = Rect::from_min_size(Pos2::new(rect.right() - 8.0 - w, mid - Size::Sm.height() * 0.5), Vec2::new(w, Size::Sm.height()));
+                        let act = ui.interact(b, ui.id().with(("ncf-toast-act", self.items[idx].id)), Sense::click());
+                        let hot = anim::ease(ctx, act.id, act.hovered(), crate::tokens::MOTION_QUICK);
+                        painter.rect_filled(b, egui::Rounding::same(theme::R_SM), theme::wash(p.toast_text, (34.0 * hot) as u8));
+                        painter.text(b.center(), egui::Align2::CENTER_CENTER, label, font, p.toast_text);
+                        crate::ui::focus(ui, &act, b, theme::R_SM);
+                        if act.clicked() {
+                            out = CardOut::Confirm;
+                        }
+                    }
+                    if resp.clicked() && matches!(out, CardOut::None) {
                         out = CardOut::Dismiss;
                     }
                     return;
                 }
 
-                theme::surface(painter, rect, theme::R_LG, theme::Lift::Lift);
-                let left = rect.left() + PAD;
-                let width = rect.width() - PAD * 2.0;
-                let mut y = rect.top() + 22.0;
-                painter.circle_filled(Pos2::new(left + 3.0, y + 6.0), 4.0, accent);
-                theme::tracked_text(painter, Pos2::new(left + 14.0, y + 6.0), tone.ask_label(), theme::font_hud(theme::T_MICRO), tone.ink(), 0.8);
-                y += 12.0 + 10.0;
-                let title = painter.layout_no_wrap(self.items[idx].title.clone(), theme::font_heading(theme::T_H + 1.0), p.text);
+                let round = egui::Rounding::same(theme::R_XL);
+                theme::shadow(&painter, rect, theme::R_XL, theme::Lift::Lift);
+                painter.rect_filled(rect, round, p.menu_bg);
+                painter.rect_stroke(rect.shrink(0.5), round, Stroke::new(crate::tokens::LINE, p.line_strong));
+                let pad = crate::tokens::LAYOUT_DIALOG_PAD;
+                let left = rect.left() + pad;
+                let width = rect.width() - pad * 2.0;
+                let mut y = rect.top() + pad;
+                let (icon, chip_fill, chip_ink) = tone.ask_chip();
+                crate::ui::icon_chip(&painter, Pos2::new(left + CHIP * 0.5, y + CHIP * 0.5), CHIP, icon, chip_fill, chip_ink);
+                y += CHIP + 14.0;
+                let title = theme::type_galley(ctx, &self.items[idx].title, crate::tokens::TYPE_DIALOG, p.text);
+                let th = title.rect.height();
                 painter.galley(Pos2::new(left, y), title, p.text);
-                y += 24.0 + 8.0;
+                y += th;
                 if !self.items[idx].body.is_empty() {
-                    let galley = painter.layout(self.items[idx].body.clone(), theme::font(theme::T_CAP + 1.0), p.text_2, width);
+                    y += 6.0;
+                    let galley = painter.layout(self.items[idx].body.clone(), theme::font(theme::T_BODY), p.text_2, width);
                     let h = galley.rect.height();
                     painter.galley(Pos2::new(left, y), galley, p.text_2);
-                    y += h + 10.0;
+                    y += h;
                 }
 
                 let has_prompt = matches!(&self.items[idx].kind, Kind::Ask { prompt: Some(_), .. });
                 if has_prompt {
-                    let field = Rect::from_min_size(Pos2::new(left, y), Vec2::new(width, 30.0));
-                    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(field).layout(Layout::left_to_right(Align::Center)));
+                    y += 14.0;
+                    let field = Rect::from_min_size(Pos2::new(left, y), Vec2::new(width, crate::tokens::LAYOUT_CONTROL_H));
+                    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(field).layout(Layout::top_down(Align::Min)));
                     let field_id = egui::Id::new(("ncf-alert-field", self.items[idx].id));
                     if let Kind::Ask { prompt: Some(pr), .. } = &mut self.items[idx].kind {
-                        let resp = child.add(
-                            egui::TextEdit::singleline(&mut pr.text)
-                                .id(field_id)
-                                .desired_width(f32::INFINITY)
-                                .margin(egui::Margin::symmetric(10.0, 6.0))
-                                .hint_text(pr.hint.clone()),
-                        );
+                        let resp = crate::ui::Field::new(&mut pr.text).hint(&pr.hint).width(width).id(field_id).show(&mut child);
                         if !pr.focused {
                             resp.request_focus();
                             pr.focused = true;
@@ -428,18 +453,22 @@ impl<A> Deck<A> {
                     }
                 }
 
+                let foot_h = FOOT_PAD_Y * 2.0 + Size::Md.height();
+                let foot_top = rect.bottom() - foot_h;
+                painter.line_segment([Pos2::new(rect.left(), foot_top + 0.5), Pos2::new(rect.right(), foot_top + 0.5)], Stroke::new(crate::tokens::LINE, p.line));
                 let yes = match &self.items[idx].kind {
                     Kind::Ask { yes, .. } => yes.clone(),
                     _ => String::new(),
                 };
-                let row = Rect::from_min_size(Pos2::new(left, rect.bottom() - 20.0 - 30.0), Vec2::new(width, 30.0));
+                let row = Rect::from_min_max(Pos2::new(rect.left() + FOOT_PAD_X, foot_top + FOOT_PAD_Y), Pos2::new(rect.right() - FOOT_PAD_X, rect.bottom() - FOOT_PAD_Y));
                 let mut child = ui.new_child(egui::UiBuilder::new().max_rect(row).layout(Layout::right_to_left(Align::Center)));
-                child.spacing_mut().item_spacing.x = 8.0;
-                let confirmed = if tone == Tone::Danger { danger_button(&mut child, &yes) } else { crate::ui::button(&mut child, &yes, None, true) };
-                if confirmed {
+                child.spacing_mut().item_spacing.x = FOOT_GAP;
+                let kind = if tone == Tone::Danger { crate::ui::Kind::Danger } else { crate::ui::Kind::Primary };
+                let yes_id = egui::Id::new(("ncf-alert-yes", self.items[idx].id));
+                if Btn::new(&yes).kind(kind).id(yes_id).show(&mut child).clicked() {
                     out = CardOut::Confirm;
                 }
-                if crate::ui::button(&mut child, "Cancel", None, false) {
+                if Btn::ghost("Cancel").id(egui::Id::new(("ncf-alert-no", self.items[idx].id))).show(&mut child).clicked() {
                     out = CardOut::Dismiss;
                 }
                 ui.allocate_space(Vec2::new(rect.width(), 0.0));
@@ -450,7 +479,7 @@ impl<A> Deck<A> {
                 out = CardOut::Dismiss;
             }
             let has_prompt = matches!(&self.items[idx].kind, Kind::Ask { prompt: Some(_), .. });
-            if !has_prompt && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
+            if enter_confirms(tone, has_prompt) && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
                 out = CardOut::Confirm;
             }
         }
@@ -458,20 +487,16 @@ impl<A> Deck<A> {
     }
 }
 
+const FOOT_PAD_X: f32 = 18.0;
+const FOOT_PAD_Y: f32 = 14.0;
+const FOOT_GAP: f32 = 10.0;
+
+pub fn enter_confirms(tone: Tone, has_prompt: bool) -> bool {
+    !has_prompt && tone != Tone::Danger
+}
+
 enum CardOut {
     None,
     Dismiss,
     Confirm,
-}
-
-fn danger_button(ui: &mut egui::Ui, label: &str) -> bool {
-    let p = pal();
-    let font = theme::font_bold(theme::T_SM);
-    let galley = ui.painter().layout_no_wrap(label.to_string(), font, p.on_danger);
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(galley.rect.width() + 32.0, crate::ui::BUTTON_H), Sense::click());
-    let hot = anim::ease(ui.ctx(), resp.id, resp.hovered(), anim::HOVER);
-    let fill = if p.dark { theme::mix(p.danger, theme::lighten(p.danger, 0.14), hot) } else { theme::mix(p.danger, theme::darken(p.danger, 0.12), hot) };
-    ui.painter().rect_filled(rect, egui::Rounding::same(rect.height() * 0.5), fill);
-    ui.painter().galley(rect.center() - galley.rect.size() * 0.5, galley, p.on_danger);
-    resp.clicked()
 }

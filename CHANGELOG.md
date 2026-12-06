@@ -62,12 +62,87 @@ The Mesh & Grain look, built on the `ncf-mesh` branch from v0.5.1. This branch i
   - `cover_for` is stable and spreads across the three covers;
   - white initials reach 3:1 on every cover.
 
+### Components
+
+Every component follows brief §7, on the phase 1 roles and sizes and the phase 2 type scale. `docs/components.md` gives each one's sizes and colours.
+
+- **Shared states.**
+  - The focus ring is 2 px of `focus`, 2 px out, following the corners. It only shows after Tab (`ui::keyboard_mode`), and a pointer press hides it.
+  - Pressed controls nudge 1 px down, disabled ones are drawn at 45% (`ui::DISABLED`), and hovers fade over 150 ms.
+- **Buttons.** New `ui::Btn` builder:
+  - kinds `Primary`, `Secondary`, `Ghost` and `Danger`;
+  - sizes `Sm` 32, `Md` 38 and `Lg` 46 (`ui::Size`);
+  - `.icon`, `.busy` (a 14 px spinner), `.enabled`, `.tip`, `.width` and `.id`.
+
+  `button`, `button_sized`, `quiet_button` and `button_response` keep their signatures and draw through it. `BUTTON_H` is 38.
+- **Icon buttons** are 38 (`ICON_BUTTON`) or 32 (`ICON_BUTTON_SM`) square, and always carry their name as a tooltip. New `icon_button_chord` adds the shortcut.
+- **Tooltips.** New `ui::tip(resp, name, chord)` draws NCF's own tooltip, "Name · Ctrl+K", 8 px below. egui's own tooltips are restyled to match.
+- **Keycaps.** New `keys::cap`, `keys::cap_text`, `keys::cap_at` and `keys::cap_size`. The shortcut editor's `keycap` takes the same look.
+- **Segmented control.** One look for `seg_tabs`, `tabs` and `segmented`: a `sunken` track and a `seg_on` segment with the `seg` shadow, 32 tall. New `seg_tabs_sized` for the 28 px size and `SegTab::new`.
+- **Menus.** The popover is solid `menu_bg`. New `ui::MenuItem` builder (`.icon`, `.chord`, `.selected`, `.danger`, `.enabled`) and `ui::menu_separator`. `menu_item` and `menu_item_enabled` are wrappers.
+- **Fields.** New `ui::Field` builder (`.label`, `.hint`, `.error`, `.icon`, `.chord`, `.width`, `.id`) with a 3 px halo on focus. Also new: `ui::field_grid` and `ui::select`. `search_field` takes the shortcut.
+- **Switch** is 44×26 with a 20 px knob. `toggle_row` makes the whole row clickable.
+- **Chips and tags.**
+  - Chips are 24 tall: `Chip::Neutral` and `Chip::Info`.
+  - Tags are 20 tall in the `tag_soft` / `tag_text` pairs.
+  - New `ui::stat(ui, value, unit)` for figures, with no pill.
+- **Composite pieces, all new:**
+
+  | Piece | API |
+  |---|---|
+  | Rows | `ui::Row` (with `Lead` and `Trailing`) |
+  | Tiles | `ui::tile`, `tile_header`, `link_arrow` |
+  | Boards | `ui::lane` and `ui::Card` |
+  | Comments | `ui::Note` |
+  | People | `ui::avatar` |
+  | Dialogs | `ui::dialog` (with `Dialog` and `DialogOut`) |
+  | Progress | `ui::update_box` |
+  | Small parts | `ui::icon_chip`, `ui::nav_fill` |
+
+  `empty_state` draws on the Empty mesh with an icon chip and a primary button.
+- **Notices.**
+  - Toasts sit bottom right with a tone icon, not a dot. They rise in over 200 ms and drop out over 300 ms (`alerts::toast_motion`).
+  - `shell.offer` and `Deck::offer` add a toast with one action.
+  - Confirmations are a small dialog with an icon chip, and the answer is a danger button when the ask deletes.
+  - **Enter no longer confirms a danger ask**; Esc still cancels (`alerts::enter_confirms`).
+- **Settings window:** a solid dialog with a header line, a 150 px nav and switch rows.
+- **Updater and splash:** the button rows fit 38 px buttons, and progress uses `theme::gradient_bar`.
+- **Icons.**
+  - The stroke is a tenth of the size (1.8 at 18 px) with round ends (`icons::STROKE`, `icons::stroke_width`).
+  - `File`, `Folder`, `FolderOpen` and `FolderPlus` are outlines.
+  - New `Icon::Clock`.
+  - Only `StarFilled` is filled (`icons::FILLED`).
+- **Glass is solid.** `theme::glass` and `glass_frame` draw `menu_bg` with a `line_strong` border. `glass_highlight` draws nothing. `theme::tile` ignores its index and draws the plain tile.
+- **New theme helpers:** `theme::luminance`, `theme::over_ground` and `theme::contrast`.
+- **Removed or changed** (apps on this branch must update):
+  - `ui::live_tag`: removed, with no status dots;
+  - `ui::stat_chip`: use `ui::stat`;
+  - `SegTab.dot`: removed;
+  - `alerts::danger_button`: use `Btn::danger`;
+  - `tag_at` and `tag_size`: lost their dot argument;
+  - `ui::button_colors`: takes a `Kind` and a hover amount, not a bool;
+  - `ui::chip`: takes a `Chip`, not an optional colour;
+  - `ui::search_field`: takes an optional shortcut.
+- **Gallery:**
+  - the Controls page is rewritten;
+  - the Surfaces page shows rows, tiles, a board, a note, the update box, a dialog and the empty state;
+  - the Notices page has an offer toast.
+- **Tests:**
+  - each control is the size the brief gives it, and hit targets are 28 or more;
+  - the focus ring is the control grown by 3 with its radius plus 3;
+  - every colour pair the components draw reads at 4.5:1 for text and 3:1 for icons and borders, in both casts;
+  - icons stroke at 1.8 at 18 px and only the full star is filled;
+  - the toast motion;
+  - Enter never confirms a danger ask, and Esc always cancels;
+  - tags, segments and toasts paint no status dots.
+
 ### Contrast changes from the reference
 
 Each was moved to the nearest value that passes.
 
 - Dark `danger` #D9404A becomes #D83C46: white on it was 4.39:1 and is now 4.51:1.
-- Light coral lane colour #FF6A3D becomes #E8552A, so the dot reads at 3:1 on `lane_bg`.
+- Light coral lane colour #FF6A3D becomes #E8552A, so the lane bar reads at 3:1 on `lane_bg`.
+- The danger button's hover goes 10% deeper, not 8% lighter: white on the lighter red was 4.06:1 in the dark cast.
 - New `control_line` and `switch_off` (#8D8D91 light, #64646A dark) give field outlines and the switch track 3:1 against their ground. The concept's #D4D4D8 / #34343A measured about 1.5:1. Tile and card hairlines keep the concept's soft `line`.
 - New `toast_ok`: the ok icon on a notice uses the other cast's green, because the notice is inverted. The dark cast's #3DD68C on a white notice measured 1.80:1.
 

@@ -14,7 +14,7 @@ const BAR_GAP: f32 = 10.0;
 const RULE_GAP: f32 = 22.0;
 const FOOT_GAP: f32 = 22.0;
 const PAD_BOTTOM: f32 = 30.0;
-pub const PROMPT_H: f32 = 84.0;
+pub const PROMPT_H: f32 = 92.0;
 
 pub const CARD: Vec2 = Vec2::new(540.0, PAD_TOP + BROW + TITLE_GAP + TITLE_BAND + BAR_GAP + BAR_H + RULE_GAP + FOOT_GAP + PAD_BOTTOM);
 
@@ -191,7 +191,7 @@ pub fn prompt_section(ui: &mut egui::Ui, app: &crate::AppInfo, offer: &Offer, ar
     let line = format!("Version {} is out. You have {}. {tail}", offer.version, app.version.trim_start_matches(['v', 'V']));
     let galley = painter.layout(line, theme::font(theme::T_CAP + 1.0), ink(p.text_2), area.width());
     painter.galley(Pos2::new(area.left(), top + 12.0), galley, ink(p.text_2));
-    let row = Rect::from_min_size(Pos2::new(area.left(), area.bottom() - 34.0), Vec2::new(area.width(), 30.0));
+    let row = Rect::from_min_size(Pos2::new(area.left(), area.bottom() - crate::ui::BUTTON_H - 2.0), Vec2::new(area.width(), crate::ui::BUTTON_H));
     let mut buttons = ui.new_child(egui::UiBuilder::new().max_rect(row).layout(egui::Layout::right_to_left(egui::Align::Center)));
     buttons.spacing_mut().item_spacing.x = 8.0;
     let mut choice = None;
@@ -381,11 +381,9 @@ impl Splash {
                 y += TITLE_BAND + BAR_GAP;
 
                 let track = Rect::from_min_size(Pos2::new(left, y), Vec2::new(width, BAR_H));
-                painter.rect_filled(track, egui::Rounding::same(BAR_H * 0.5), ink(p.line_strong));
-                let done = track.width() * self.bar.clamp(0.0, 1.0);
-                if done > 0.5 {
-                    painter.rect_filled(Rect::from_min_size(track.min, Vec2::new(done.max(BAR_H), BAR_H)), egui::Rounding::same(BAR_H * 0.5), ink(p.signal));
-                }
+                let mut fade = painter.clone();
+                fade.multiply_opacity(alpha);
+                theme::gradient_bar(&fade, track, self.bar.clamp(0.0, 1.0));
                 y += BAR_H;
 
                 if grow > 0.01 {
@@ -470,7 +468,7 @@ pub fn prompt(ctx: &egui::Context, app: &crate::AppInfo, offer: &Offer) -> Optio
             let h = name.rect.height();
             painter.galley(Pos2::new(left, y + (40.0 - h) * 0.5), name, p.text);
             y += 40.0 + BAR_GAP;
-            painter.rect_filled(Rect::from_min_size(Pos2::new(left, y), Vec2::new(width, BAR_H)), egui::Rounding::same(BAR_H * 0.5), p.signal);
+            theme::gradient_bar(&painter, Rect::from_min_size(Pos2::new(left, y), Vec2::new(width, BAR_H)), 1.0);
             y += BAR_H;
             choice = prompt_section(ui, app, offer, Rect::from_min_size(Pos2::new(left, y), Vec2::new(width, ph)), 1.0);
         });

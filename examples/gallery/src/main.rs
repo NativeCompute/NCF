@@ -41,9 +41,15 @@ struct Gallery {
     menu_open: bool,
     menu_pick: String,
     opened_on: u64,
+    email: String,
+    busy: bool,
+    dialog: bool,
+    row: usize,
+    scene: usize,
     moved: bool,
     cloud: Option<ncf::cloud::fake::Demo>,
     cloud_part: String,
+    scroll: Option<f32>,
 }
 
 impl Gallery {
@@ -60,9 +66,15 @@ impl Gallery {
             menu_open: false,
             menu_pick: "Newest first".into(),
             opened_on: 0,
+            email: "sam".into(),
+            busy: false,
+            dialog: false,
+            row: 0,
+            scene: 1,
             moved: false,
             cloud: None,
             cloud_part: String::new(),
+            scroll: None,
         }
     }
 }
@@ -76,7 +88,7 @@ fn block(ui: &mut egui::Ui, title: &str, call: &str, body: impl FnOnce(&mut egui
         });
     });
     ui.add_space(8.0);
-    body(ui);
+    ui.scope(body);
     ui.add_space(14.0);
     ui::separator(ui);
     ui.add_space(10.0);
@@ -85,7 +97,7 @@ fn block(ui: &mut egui::Ui, title: &str, call: &str, body: impl FnOnce(&mut egui
 impl NcfApp for Gallery {
     fn title_extras(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
         let light = !pal().dark;
-        if ui::icon_button(ui, if light { Icon::Moon } else { Icon::Sun }, if light { "Dark" } else { "Light" }, 28.0) {
+        if ui::icon_button(ui, if light { Icon::Moon } else { Icon::Sun }, if light { "Dark" } else { "Light" }, ui::ICON_BUTTON_SM) {
             shell.set_light(!light);
         }
     }
@@ -110,7 +122,11 @@ impl NcfApp for Gallery {
         ui::eyebrow(&mut c, &format!("Gallery · {}", if pal().dark { "dark" } else { "light" }));
         ui::giant_fit(&mut c, name, 52.0, 28.0, pane.width());
         c.add_space(14.0);
-        egui::ScrollArea::vertical().id_salt(("gallery", self.section)).auto_shrink([false, false]).show(&mut c, |ui| {
+        let mut area = egui::ScrollArea::vertical().id_salt(("gallery", self.section)).auto_shrink([false, false]);
+        if let Some(y) = self.scroll {
+            area = area.vertical_scroll_offset(y);
+        }
+        area.show(&mut c, |ui| {
             ui.set_max_width(ui.available_width() - 18.0);
             match self.section {
                 0 => self.type_page(ui),
@@ -180,19 +196,58 @@ impl Gallery {
     }
 
     fn controls_page(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
-        block(ui, "Buttons", "ui::button(ui, label, icon, accent) · ui::quiet_button", |ui| {
+        block(ui, "Buttons", "ui::Btn::new(label).kind(Kind::Primary).size(Size::Md).show(ui)", |ui| {
+            for size in [ui::Size::Sm, ui::Size::Md, ui::Size::Lg] {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 10.0;
+                    ui::Btn::primary("New script").icon(Icon::Plus).size(size).show(ui);
+                    ui::Btn::new("Export").icon(Icon::Download).size(size).show(ui);
+                    ui::Btn::ghost("Skip").size(size).show(ui);
+                    ui::Btn::danger("Delete script").size(size).show(ui);
+                });
+                ui.add_space(4.0);
+            }
             ui.horizontal(|ui| {
-                ui::button(ui, "New item", Some(Icon::Plus), true);
-                ui::button(ui, "Export", Some(Icon::Download), false);
-                ui::button(ui, "Cancel", None, false);
-                ui::quiet_button(ui, "Skip", None);
+                ui.spacing_mut().item_spacing.x = 10.0;
+                if ui::Btn::primary(if self.busy { "Saving…" } else { "Save" }).busy(self.busy).show(ui).clicked() {
+                    self.busy = true;
+                }
+                if self.busy && ui::Btn::ghost("Stop").size(ui::Size::Sm).show(ui).clicked() {
+                    self.busy = false;
+                }
+                ui::Btn::new("Not yet").enabled(false).show(ui);
             });
         });
-        block(ui, "Icon buttons", "ui::icon_button(ui, icon, tip, 28.0)", |ui| {
+        block(ui, "Icon buttons", "ui::icon_button_chord(ui, icon, name, &chord, ui::ICON_BUTTON)", |ui| {
+            let find = ncf::keys::shortcut(egui::Modifiers::COMMAND, egui::Key::F);
+            let more = ncf::keys::shortcut(egui::Modifiers::COMMAND, egui::Key::Period);
             ui.horizontal(|ui| {
-                for (icon, tip) in [(Icon::Search, "Search"), (Icon::Settings, "Settings"), (Icon::Trash, "Delete"), (Icon::More, "More")] {
-                    ui::icon_button(ui, icon, tip, 28.0);
+                ui::icon_button_chord(ui, Icon::Search, "Search", &find, ui::ICON_BUTTON);
+                ui::icon_button(ui, Icon::Settings, "Settings", ui::ICON_BUTTON);
+                ui::icon_button(ui, Icon::Trash, "Delete", ui::ICON_BUTTON);
+                ui::icon_button_chord(ui, Icon::More, "More", &more, ui::ICON_BUTTON);
+                ui.add_space(10.0);
+                for (icon, name) in [(Icon::Eye, "Preview"), (Icon::Pencil, "Edit"), (Icon::Note, "Comments")] {
+                    ui::icon_button(ui, icon, name, ui::ICON_BUTTON_SM);
                 }
+            });
+        });
+        block(ui, "Tooltips and keycaps", "ui::tip(resp, name, Some(&chord)) · keys::cap(ui, &chord)", |ui| {
+            let palette = ncf::keys::shortcut(egui::Modifiers::COMMAND, egui::Key::K);
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 8.0;
+                ncf::keys::cap(ui, &palette);
+                ncf::keys::cap(ui, &ncf::keys::shortcut(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, egui::Key::E));
+                ncf::keys::cap_text(ui, "Esc");
+                ui.add_space(16.0);
+                let (rect, _) = ui.allocate_exact_size(Vec2::new(260.0, 80.0), Sense::hover());
+                let target = Rect::from_min_size(rect.min + Vec2::new(90.0, 4.0), Vec2::splat(ui::ICON_BUTTON_SM));
+                theme::hover_surface(ui.painter(), target, theme::R_SM, pal().signal, 1.0, false);
+                ncf::icons::draw(ui.painter(), Rect::from_center_size(target.center(), Vec2::splat(16.0)), Icon::More, pal().text);
+                let galley = ui.painter().layout_no_wrap(ui::tip_text("More", Some(&palette)), theme::font_med(theme::T_CAP), pal().tooltip_text);
+                let tip = ui::tip_rect(rect, target, galley.rect.size() + ui::TIP_PAD * 2.0);
+                ui.painter().rect_filled(tip, egui::Rounding::same(theme::R_XS), pal().tooltip);
+                ui.painter().galley(tip.min + ui::TIP_PAD, galley, pal().tooltip_text);
             });
         });
         block(ui, "Ribbon", "ui::ribbon_button(ui, icon, label, tip, on)", |ui| {
@@ -202,86 +257,106 @@ impl Gallery {
                 ui::ribbon_button(ui, Icon::List, "List", "List", false);
             });
         });
-        block(ui, "Chips and links", "ui::chip · ui::chip_button · ui::link", |ui| {
+        block(ui, "Chips, tags and links", "ui::chip(ui, text, Chip::Info) · ui::tag(ui, text, tone) · ui::link", |ui| {
             ui.horizontal(|ui| {
-                ui::chip(ui, "Draft", None);
-                ui::chip(ui, "Shared", Some(pal().group(2)));
-                ui::chip_button(ui, "+ Tag");
+                ui::chip(ui, "Draft 3", ui::Chip::Neutral);
+                ui::chip(ui, "Blue revision", ui::Chip::Info);
+                ui::chip_button(ui, "+ Draft");
+                ui.add_space(12.0);
+                ui::tag(ui, "Night", Some(0));
+                ui::tag(ui, "Day", Some(1));
+                ui::tag(ui, "Dawn", Some(2));
+                ui::tag(ui, "Unsorted", None);
                 ui.add_space(12.0);
                 if ui::link(ui, "nativecompute.net") {
                     shell.open_url(ncf::NATIVECOMPUTE_URL);
                 }
             });
         });
-        block(ui, "Field", "ui::field(ui, &mut text, hint, width)", |ui| {
+        block(ui, "Fields", "ui::Field::new(&mut text).label(..).error(..).show(ui) · ui::search_field", |ui| {
+            let find = ncf::keys::shortcut(egui::Modifiers::COMMAND, egui::Key::F);
+            let mut name = std::mem::take(&mut self.name);
+            let mut email = std::mem::take(&mut self.email);
+            let mut note = std::mem::take(&mut self.note);
+            let bad = !email.is_empty() && !email.contains('@');
+            ui::field_grid(ui, 3, |ui, i| match i {
+                0 => {
+                    ui::Field::new(&mut name).label("Title").hint("Untitled script").show(ui);
+                }
+                1 => {
+                    ui::Field::new(&mut email)
+                        .label("Email")
+                        .hint("you@studio.com")
+                        .error(bad.then_some("Add the part after @, like sam@studio.com"))
+                        .show(ui);
+                }
+                _ => {
+                    ui::Field::new(&mut note).label("Search").hint("Find in this script").icon(Icon::Search).chord(Some(&find)).show(ui);
+                }
+            });
+            self.name = name;
+            self.email = email;
+            self.note = note;
+            ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui::field(ui, &mut self.name, "Name", 240.0);
-                ui::field(ui, &mut self.note, &format!("Search · {}+F", ncf::OS.command_key()), 240.0);
+                ui::select(ui, &self.menu_pick, 220.0);
+                ui::select_button(ui, "Sort", &self.menu_pick);
+                ui.add_space(12.0);
+                ui::stat(ui, "112", "pages");
+                ui::stat(ui, "48", "scenes");
             });
         });
         block(ui, "Switches", "ui::toggle · ui::toggle_row", |ui| {
+            ui.set_max_width(520.0);
             ui::toggle_row(ui, "Check for updates", "Once a day, from GitHub releases.", &mut self.on);
             ui::toggle_row(ui, "Compact cards", "One line per item.", &mut self.off);
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                ui::toggle(ui, &mut self.on);
+                ui::toggle(ui, &mut self.off);
+            });
         });
         block(ui, "Slider", "ui::slider(ui, &mut value, 0.0..=1.0)", |ui| {
             ui.set_max_width(420.0);
             ui::slider(ui, &mut self.level, 0.0..=1.0);
         });
-        block(ui, "Tags", "ui::tag(ui, text, tone) · ui::live_tag", |ui| {
-            ui.horizontal(|ui| {
-                ui::tag(ui, "Night", Some(1));
-                ui::tag(ui, "Day", Some(2));
-                ui::tag(ui, "Dawn", Some(0));
-                ui::tag(ui, "Draft 2", None);
-                ui::live_tag(ui, "Live");
-            });
-        });
-        block(ui, "Select and stat chips", "ui::select_button · ui::stat_chip", |ui| {
-            ui.horizontal(|ui| {
-                ui::select_button(ui, "Element", "Action");
-                ui.add_space(12.0);
-                ui::stat_chip(ui, "1", "page");
-                ui::stat_chip(ui, "117", "words");
-            });
-        });
-        block(ui, "Segmented tabs", "ui::seg_tabs(ui, &tabs, current, Some(width))", |ui| {
-            let tabs = [
-                ui::SegTab { label: "Scenes", icon: None, count: None, dot: false },
-                ui::SegTab { label: "Notes", icon: None, count: Some(3), dot: false },
-                ui::SegTab { label: "Changes", icon: None, count: None, dot: true },
-                ui::SegTab { label: "Cast", icon: None, count: None, dot: false },
-            ];
-            if let Some(k) = ui::seg_tabs(ui, &tabs, self.seg.min(3), Some(320.0)) {
-                self.seg = k;
-            }
-        });
-        block(ui, "Segmented and tabs", "ui::segmented · ui::tabs", |ui| {
-            if let Some(k) = ui::segmented(ui, &[("Grid", Icon::Grid), ("List", Icon::List), ("Graph", Icon::Graph)], self.seg) {
+        block(ui, "Segmented control", "ui::seg_tabs(ui, &tabs, current, width) · ui::seg_tabs_sized(.., Size::Sm)", |ui| {
+            let tabs = [ui::SegTab::new("Write"), ui::SegTab::new("Cards"), ui::SegTab { label: "Notes", icon: None, count: Some(3) }, ui::SegTab::new("Read")];
+            if let Some(k) = ui::seg_tabs(ui, &tabs, self.seg.min(3), None) {
                 self.seg = k;
             }
             ui.add_space(10.0);
-            if let Some(k) = ui::tabs(ui, &["Dark", "Light", "System"], self.tab) {
+            if let Some(k) = ui::seg_tabs(ui, &[ui::SegTab::new("Scenes"), ui::SegTab::new("Cast"), ui::SegTab::new("Notes")], self.tab.min(2), Some(360.0)) {
+                self.tab = k;
+            }
+            ui.add_space(10.0);
+            if let Some(k) = ui::seg_tabs_sized(ui, &[ui::SegTab::new("Dark"), ui::SegTab::new("Light"), ui::SegTab::new("System")], self.tab.min(2), None, ui::Size::Sm) {
                 self.tab = k;
             }
         });
-        block(ui, "Dropdown and menu", "ui::dropdown · ui::popover_frame · ui::menu_item", |ui| {
-            let resp = ui::dropdown(ui, Icon::List, &self.menu_pick, self.menu_open, 200.0);
+        block(ui, "Dropdown and menu", "ui::dropdown · ui::popover_frame · ui::MenuItem · ui::menu_separator", |ui| {
+            let resp = ui::select_button(ui, "Sort", &self.menu_pick);
             if resp.clicked() {
                 self.menu_open = !self.menu_open;
                 self.opened_on = shell.frame_no;
             }
             if self.menu_open {
                 let mut rects = vec![resp.rect];
-                egui::Area::new(egui::Id::new("gallery-menu")).order(egui::Order::Foreground).fixed_pos(resp.rect.left_bottom() + Vec2::new(0.0, 4.0)).show(ui.ctx(), |ui| {
+                let width = ui::menu_width(ui, &["Newest first", "A to Z", "Starred", "Clear all"]);
+                let copy = ncf::keys::shortcut(egui::Modifiers::COMMAND, egui::Key::C);
+                egui::Area::new(egui::Id::new("gallery-menu")).order(egui::Order::Foreground).fixed_pos(resp.rect.left_bottom() + Vec2::new(0.0, ui::MENU_OFFSET)).show(ui.ctx(), |ui| {
                     ui::popover_frame().show(ui, |ui| {
-                        ui.set_width(200.0 - 8.0);
+                        ui.set_width(width);
+                        ui.spacing_mut().item_spacing.y = ui::MENU_GAP;
                         for (label, icon) in [("Newest first", Icon::History), ("A to Z", Icon::List), ("Starred", Icon::Star)] {
-                            if ui::menu_item(ui, &mut rects, label, icon, false) {
+                            if ui::MenuItem::new(label).icon(icon).selected(self.menu_pick == label).show(ui, &mut rects) {
                                 self.menu_pick = label.into();
                                 self.menu_open = false;
                             }
                         }
-                        if ui::menu_item(ui, &mut rects, "Clear all", Icon::Trash, true) {
+                        ui::MenuItem::new("Copy link").icon(Icon::Link).chord(Some(&copy)).show(ui, &mut rects);
+                        ui::menu_separator(ui);
+                        if ui::MenuItem::new("Clear all").icon(Icon::Trash).danger(true).show(ui, &mut rects) {
                             self.menu_open = false;
                         }
                     });
@@ -304,80 +379,141 @@ impl Gallery {
                 ui::button(ui, "Open the folder", Some(Icon::Folder), false);
             });
         });
-        block(ui, "Cards", "theme::surface(painter, rect, R_LG, Lift::Rest)", |ui| {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 14.0;
-                for (i, title) in ["Quarterly plan", "Launch notes", "Field guide"].iter().enumerate() {
-                    let (rect, resp) = ui.allocate_exact_size(Vec2::new(220.0, 112.0), Sense::click());
-                    let hot = anim::ease(ui.ctx(), resp.id, resp.hovered(), anim::HOVER);
-                    let lift = if hot > 0.5 { theme::Lift::Float } else { theme::Lift::Rest };
-                    theme::surface(ui.painter(), rect, theme::R_LG, lift);
-                    let painter = ui.painter();
-                    painter.circle_filled(rect.left_top() + Vec2::new(24.0, 26.0), 5.0, p.bright(i));
-                    ui::eyebrow_text(painter, rect.left_top() + Vec2::new(36.0, 26.0), &format!("Item {}", i + 1), p.text_3);
-                    painter.text(rect.left_top() + Vec2::new(20.0, 56.0), egui::Align2::LEFT_CENTER, *title, theme::font_bold(theme::T_BODY + 1.0), p.text);
-                    painter.text(rect.left_top() + Vec2::new(20.0, 80.0), egui::Align2::LEFT_CENTER, "Edited today", theme::font(theme::T_SM), p.text_2);
+        block(ui, "Rows", "ui::Row::new(title).caption(..).lead(Lead::Cover(id)).trailing(..).selected(on).show(ui)", |ui| {
+            ui.set_max_width(560.0);
+            ui.spacing_mut().item_spacing.y = 2.0;
+            let rows = [("Crossfire", "Feature · draft 3"), ("The Long Night", "Pilot · draft 1"), ("Harbour Lights", "Short · first pass")];
+            for (i, (title, caption)) in rows.iter().enumerate() {
+                if ui::Row::new(title).caption(caption).lead(ui::Lead::Cover(title)).trailing(ui::Trailing::Chip(if i == 0 { "Blue revision" } else { "Draft" }, if i == 0 { ui::Chip::Info } else { ui::Chip::Neutral })).selected(self.row == i).show(ui).clicked() {
+                    self.row = i;
+                }
+            }
+            ui.add_space(6.0);
+            for (i, title) in ["Opening on the pier", "The call", "Night shift"].iter().enumerate() {
+                if ui::Row::new(title).caption("Scene").lead(ui::Lead::Number(i + 1)).trailing(ui::Trailing::Tag(["Night", "Day", "Dawn"][i], Some(i))).selected(self.scene == i).show(ui).clicked() {
+                    self.scene = i;
+                }
+            }
+            ui.add_space(6.0);
+            ui::Row::new("You").caption("Owner").lead(ui::Lead::Avatar("Y", 0)).trailing(ui::Trailing::Text("Can edit")).show(ui);
+        });
+        block(ui, "Tiles", "ui::tile(ui, clickable, |ui| ..) · ui::tile_header · ui::link_arrow", |ui| {
+            ui.horizontal_top(|ui| {
+                ui.spacing_mut().item_spacing.x = tokens::LAYOUT_GRID_GAP;
+                ui.allocate_ui(Vec2::new(300.0, 220.0), |ui| {
+                    ui::tile(ui, true, |ui| {
+                        ui.set_width(256.0);
+                        ui::eyebrow(ui, "Continue");
+                        ui.add(egui::Label::new(egui::RichText::new("Crossfire").font(theme::font_type(tokens::TYPE_TILE_TITLE)).color(pal().text)));
+                        ui::body(ui, "Scene 12, the call.");
+                        let (r, _) = ui.allocate_exact_size(Vec2::new(256.0, 6.0), Sense::hover());
+                        theme::gradient_bar(ui.painter(), r, 0.4);
+                        ui::link_arrow(ui, "Open where you left off");
+                    });
+                });
+                ui.allocate_ui(Vec2::new(300.0, 220.0), |ui| {
+                    ui::tile(ui, false, |ui| {
+                        ui.set_width(256.0);
+                        ui::tile_header(ui, "Recent", Some("See all"));
+                        ui::caption(ui, "Scripts you opened lately show here.");
+                    });
+                });
+            });
+        });
+        block(ui, "Board", "ui::lane(ui, name, group, count, |ui| ..) · ui::Card", |ui| {
+            ui.horizontal_top(|ui| {
+                ui.spacing_mut().item_spacing.x = 16.0;
+                for (g, (name, cards)) in [("Act one", ["Opening on the pier", "The call"]), ("Act two", ["Night shift", "Harbour"])].iter().enumerate() {
+                    ui.allocate_ui(Vec2::new(240.0, 300.0), |ui| {
+                        ui.set_width(240.0);
+                        ui::lane(ui, name, g, Some(cards.len()), |ui| {
+                            for (i, title) in cards.iter().enumerate() {
+                                let n = format!("{:02}", g * 2 + i + 1);
+                                let card = ui::Card { number: Some(&n), title, line: "A short line about the scene.", tag: (i == 0).then_some(("Night", Some(0))), dragging: g == 1 && i == 1 };
+                                card.show(ui);
+                            }
+                        });
+                    });
                 }
             });
         });
-        block(ui, "Tiles", "theme::tile(painter, rect, R_XL, i) · ui::big_number", |ui| {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 14.0;
-                for (i, (label, num, note)) in [("Pages", "112", "across 6 scripts"), ("This session", "1,240", "words written"), ("Goal", "80%", "of 1,500 words"), ("Scenes", "48", "in the library")].iter().enumerate() {
-                    let (rect, _) = ui.allocate_exact_size(Vec2::new(200.0, 150.0), Sense::hover());
-                    theme::tile(ui.painter(), rect, theme::R_XL, i);
-                    let mut c = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink(22.0)).layout(Layout::top_down(Align::Min)));
-                    let w = ui::eyebrow_width(c.ctx(), label);
-                    let (r, _) = c.allocate_exact_size(Vec2::new(w, 14.0), Sense::hover());
-                    ui::eyebrow_text(c.painter(), r.left_center(), label, theme::wash(p.on_tile, 200));
-                    c.add_space(10.0);
-                    ui::big_number(&mut c, num, 44.0, p.on_tile);
-                    c.label(egui::RichText::new(*note).font(theme::font(theme::T_SM)).color(theme::wash(p.on_tile, 215)));
-                }
-            });
+        block(ui, "Notes", "ui::Note { initials, avatar, name, text, when }.show(ui)", |ui| {
+            ui.set_max_width(420.0);
+            ui::Note { initials: "Y", avatar: 0, name: "You", text: "Move this scene before the call, so the reveal lands.", when: "Scene 12" }.show(ui);
         });
-        block(ui, "Glass", "ui::pill_bar(ui, |ui| ..) · theme::glass", |ui| {
-            let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width().min(620.0), 96.0), Sense::hover());
-            theme::wallpaper(ui.painter(), rect, theme::R_LG);
-            let mut c = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink2(Vec2::new(22.0, 26.0))).layout(Layout::left_to_right(Align::Center)));
-            ui::pill_bar(&mut c, |ui| {
-                ui::segmented(ui, &[("Write", Icon::Pencil), ("Cards", Icon::Grid), ("Read", Icon::Book)], 0);
+        block(ui, "Update box", "ui::update_box(ui, title, detail, Some(fraction))", |ui| {
+            ui.set_max_width(420.0);
+            ui::update_box(ui, "Downloading the update", "0.5.2 · 64%", Some(0.64));
+        });
+        block(ui, "Bars", "ui::pill_bar(ui, |ui| ..) · theme::glass", |ui| {
+            ui::pill_bar(ui, |ui| {
+                ui::seg_tabs_sized(ui, &[ui::SegTab::new("Write"), ui::SegTab::new("Cards"), ui::SegTab::new("Read")], 0, None, ui::Size::Sm);
                 ui::rule(ui, 18.0);
                 ui::ribbon_button(ui, Icon::Bold, "", "Bold", false);
                 ui::ribbon_button(ui, Icon::Italic, "", "Italic", false);
                 ui::ribbon_button(ui, Icon::Star, "Starred", "", true);
             });
         });
-        block(ui, "Glass sidebar", "ui::side_link · ui::side_section · ui::search_trigger", |ui| {
-            let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width().min(620.0), 220.0), Sense::hover());
-            theme::wallpaper(ui.painter(), rect, theme::R_LG);
-            let side = Rect::from_min_size(rect.min + Vec2::new(16.0, 16.0), Vec2::new(220.0, rect.height() - 32.0));
-            ui.painter().rect_filled(side, egui::Rounding::same(theme::R_LG), p.glass);
-            ui.painter().rect_stroke(side.shrink(0.5), egui::Rounding::same(theme::R_LG), egui::Stroke::new(1.0_f32, p.glass_line));
-            theme::glass_highlight(ui.painter(), side, theme::R_LG);
-            let mut c = ui.new_child(egui::UiBuilder::new().max_rect(side.shrink(10.0)).layout(Layout::top_down(Align::Min)));
+        block(ui, "Sidebar links", "ui::side_link · ui::side_section · ui::search_trigger", |ui| {
+            let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width().min(620.0), 230.0), Sense::hover());
+            let side = Rect::from_min_size(rect.min, Vec2::new(tokens::LAYOUT_SIDE_W, rect.height()));
+            ui.painter().rect_filled(side, egui::Rounding::same(theme::R_MD), p.side_bg);
+            ui.painter().rect_stroke(side.shrink(0.5), egui::Rounding::same(theme::R_MD), Stroke::new(tokens::LINE, p.line));
+            let mut c = ui.new_child(egui::UiBuilder::new().max_rect(side.shrink2(Vec2::new(tokens::LAYOUT_SIDE_PAD_X, tokens::LAYOUT_SIDE_PAD_Y))).layout(Layout::top_down(Align::Min)));
+            c.spacing_mut().item_spacing.y = 2.0;
             ui::side_link(&mut c, Icon::Home, "Home", None, false);
             ui::side_link(&mut c, Icon::File, "Crossfire", Some("open"), true);
             ui::side_link(&mut c, Icon::Star, "Starred", Some("3"), false);
             ui::side_section(&mut c, "Cloud");
             ui::side_link(&mut c, Icon::Cloud, "My cloud", None, false);
-            let mut t = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_max(Pos2::new(side.right() + 20.0, side.top()), Pos2::new(rect.right() - 16.0, side.top() + 40.0))).layout(Layout::left_to_right(Align::Center)));
-            let w = t.available_width().min(340.0);
-            ui::search_trigger(&mut t, w, "Search or jump to…", &format!("{}+K", ncf::OS.command_key()));
+            let mut t = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_max(Pos2::new(side.right() + 20.0, side.top()), Pos2::new(rect.right(), side.top() + 40.0))).layout(Layout::left_to_right(Align::Center)));
+            let w = t.available_width().min(tokens::LAYOUT_SEARCH_W);
+            let k = ncf::keys::label(&ncf::keys::shortcut(egui::Modifiers::COMMAND, egui::Key::K));
+            ui::search_trigger(&mut t, w, "Search or jump to…", &k);
+        });
+        block(ui, "Dialog", "ui::dialog(ctx, id, &Dialog { title, small }, body, footer)", |ui| {
+            if ui::Btn::new("Open a dialog").show(ui).clicked() {
+                self.dialog = true;
+            }
+            if self.dialog {
+                let mut close = false;
+                let mut title = std::mem::take(&mut self.name);
+                let out = ui::dialog(
+                    ui.ctx(),
+                    "gallery-dialog",
+                    &ui::Dialog { title: "Rename script", small: true },
+                    |ui| {
+                        ui::Field::new(&mut title).label("Title").hint("Untitled script").show(ui);
+                    },
+                    |ui| {
+                        if ui::Btn::primary("Rename").show(ui).clicked() {
+                            close = true;
+                        }
+                        if ui::Btn::ghost("Cancel").show(ui).clicked() {
+                            close = true;
+                        }
+                    },
+                );
+                self.name = title;
+                if close || out == ui::DialogOut::Close {
+                    self.dialog = false;
+                }
+            }
         });
         block(ui, "Section and separator", "ui::section(ui, label) · ui::separator(ui)", |ui| {
             ui::section(ui, "Motion");
             ui::caption(ui, "A section label groups the rows under it.");
             ui::separator(ui);
         });
-        block(ui, "Focus ring", "theme::focus_ring(painter, rect)", |ui| {
-            let (rect, _) = ui.allocate_exact_size(Vec2::new(160.0, 34.0), Sense::hover());
-            ui.painter().rect_filled(rect, egui::Rounding::same(rect.height() * 0.5), p.panel_2);
-            ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "Keyboard focus", theme::font_semi(theme::T_SM), p.text);
-            theme::focus_ring_r(ui.painter(), rect, rect.height() * 0.5);
+        block(ui, "Focus ring", "ui::focus(ui, &resp, rect, radius) · theme::focus_ring_r", |ui| {
+            let (rect, _) = ui.allocate_exact_size(Vec2::new(160.0, tokens::LAYOUT_CONTROL_H), Sense::hover());
+            ui.painter().rect_filled(rect, egui::Rounding::same(theme::R_SM), p.deep);
+            ui.painter().rect_stroke(rect.shrink(0.5), egui::Rounding::same(theme::R_SM), Stroke::new(tokens::LINE, p.line_strong));
+            ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "Keyboard focus", theme::font_type(tokens::TYPE_BUTTON), p.text);
+            theme::focus_ring_r(ui.painter(), rect, theme::R_SM);
         });
         block(ui, "Empty state", "ui::empty_state(ui, icon, title, body, action)", |ui| {
-            ui::empty_state(ui, Icon::File, "Nothing here yet", "Make your first item and it shows up here.", Some("New item"));
+            ui::empty_state(ui, Icon::File, "Nothing here yet", "Make your first script and it shows up here.", Some("New script"));
         });
     }
 
@@ -524,7 +660,7 @@ impl Gallery {
     }
 
     fn notices_page(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
-        block(ui, "Notices", "shell.say · shell.ok · shell.warn", |ui| {
+        block(ui, "Notices", "shell.say · shell.ok · shell.warn · shell.offer", |ui| {
             ui.horizontal(|ui| {
                 if ui::button(ui, "Say", Some(Icon::Info), false) {
                     shell.say("Ledger 0.2.0 is out", "Download it from Settings → About.");
@@ -534,6 +670,9 @@ impl Gallery {
                 }
                 if ui::button(ui, "Warn", Some(Icon::Warning), false) {
                     shell.warn("Could not save", "The folder is read-only. Pick another one in Settings.");
+                }
+                if ui::button(ui, "Offer", Some(Icon::Refresh), false) {
+                    shell.offer("Moved to the bin", "", "Undo", "undo");
                 }
             });
         });
@@ -680,8 +819,10 @@ fn main() -> ncf::eframe::Result<()> {
         .unwrap_or(0);
     let cloud_part = args.iter().position(|a| a == "--cloud").and_then(|i| args.get(i + 1)).cloned().unwrap_or_default();
     let section = if cloud_part.is_empty() { section } else { SECTIONS.len() - 1 };
+    let scroll = args.iter().position(|a| a == "--scroll").and_then(|i| args.get(i + 1)).and_then(|s| s.parse::<f32>().ok());
     app::run_with(shell, move |_ctx, shell| {
         let mut g = Gallery::new(section);
+        g.scroll = scroll;
         match cloud_part.as_str() {
             "settings" | "settings-orgs" => {
                 shell.cloud = Some(ncf::cloud::fake::demo(INFO).signed_in);

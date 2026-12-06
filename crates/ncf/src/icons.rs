@@ -74,10 +74,11 @@ pub enum Icon {
     Keyboard,
     Cloud,
     Note,
+    Clock,
 }
 
 impl Icon {
-    pub const ALL: [Icon; 70] = [
+    pub const ALL: [Icon; 71] = [
         Icon::ChevronRight,
         Icon::ChevronLeft,
         Icon::ChevronDown,
@@ -148,7 +149,17 @@ impl Icon {
         Icon::Keyboard,
         Icon::Cloud,
         Icon::Note,
+        Icon::Clock,
     ];
+}
+
+pub const STROKE: f32 = 0.1;
+pub const FILLED: [Icon; 1] = [Icon::StarFilled];
+
+const FOLDER: [(f32, f32); 11] = [(0.125, 0.29), (0.208, 0.208), (0.375, 0.208), (0.458, 0.29), (0.79, 0.29), (0.875, 0.375), (0.875, 0.71), (0.79, 0.79), (0.208, 0.79), (0.125, 0.71), (0.125, 0.29)];
+
+pub fn stroke_width(side: f32) -> f32 {
+    (side * STROKE).max(1.2)
 }
 
 pub fn draw(painter: &egui::Painter, rect: Rect, icon: Icon, color: Color32) {
@@ -163,13 +174,26 @@ pub fn draw_weighted(
     weight: f32,
 ) {
     let s = rect.width().min(rect.height());
-    let w = (s * 0.085).max(1.2) * weight;
+    let w = stroke_width(s) * weight;
     let stroke = Stroke::new(w, color);
     let p = |x: f32, y: f32| -> Pos2 { egui::pos2(rect.left() + s * x, rect.top() + s * y) };
+    let cap = |a: Pos2| {
+        painter.circle_filled(a, w * 0.5, color);
+    };
     let line = |pts: Vec<Pos2>| {
+        if let (Some(a), Some(b)) = (pts.first().copied(), pts.last().copied()) {
+            if a.distance(b) > 0.01 {
+                cap(a);
+                cap(b);
+            }
+        }
         painter.add(egui::Shape::line(pts, stroke));
     };
-    let seg = |a: Pos2, b: Pos2| painter.line_segment([a, b], stroke);
+    let seg = |a: Pos2, b: Pos2| {
+        cap(a);
+        cap(b);
+        painter.line_segment([a, b], stroke);
+    };
     let boxed = |a: Pos2, b: Pos2, r: f32| {
         painter.rect_stroke(Rect::from_two_pos(a, b), egui::Rounding::same(s * r), stroke)
     };
@@ -181,28 +205,6 @@ pub fn draw_weighted(
             v.push(p(cx + a.cos() * rad, cy + a.sin() * rad));
         }
         v
-    };
-
-    let fill = |pts: Vec<Pos2>, c: Color32| {
-        painter.add(egui::Shape::convex_polygon(pts, c, Stroke::NONE));
-    };
-    let punch = |c: Color32| -> Color32 {
-        if 0.299 * c.r() as f32 + 0.587 * c.g() as f32 + 0.114 * c.b() as f32 > 130.0 {
-            Color32::from_black_alpha(165)
-        } else {
-            Color32::from_white_alpha(185)
-        }
-    };
-    let file_body = |fill: &dyn Fn(Vec<Pos2>, Color32), p: &dyn Fn(f32, f32) -> Pos2, c: Color32| {
-        fill(vec![p(0.14, 0.08), p(0.60, 0.08), p(0.60, 0.92), p(0.14, 0.92)], c);
-        fill(vec![p(0.60, 0.30), p(0.88, 0.30), p(0.88, 0.92), p(0.60, 0.92)], c);
-        fill(vec![p(0.62, 0.08), p(0.88, 0.28), p(0.62, 0.28)], c);
-    };
-    let folder_open = |fill: &dyn Fn(Vec<Pos2>, Color32), p: &dyn Fn(f32, f32) -> Pos2, c: Color32| {
-        fill(vec![p(0.04, 0.34), p(0.04, 0.14), p(0.34, 0.14), p(0.45, 0.30)], c);
-        fill(vec![p(0.04, 0.28), p(0.88, 0.28), p(0.88, 0.46), p(0.04, 0.46)], c);
-        fill(vec![p(0.04, 0.40), p(0.20, 0.40), p(0.10, 0.84), p(0.04, 0.84)], c);
-        fill(vec![p(0.22, 0.50), p(0.98, 0.50), p(0.80, 0.90), p(0.04, 0.90)], c);
     };
 
     match icon {
@@ -231,44 +233,30 @@ pub fn draw_weighted(
             seg(p(0.22, 0.5), p(0.78, 0.5));
         }
 
-        // filled family here---
+        // outlined family here---
         Icon::File => {
-            file_body(&fill, &p, color);
-            let ink = punch(color);
-            for (y, x1) in [(0.42_f32, 0.74_f32), (0.58, 0.74), (0.74, 0.50)] {
-                fill(
-                    vec![p(0.26, y - 0.045), p(x1, y - 0.045), p(x1, y + 0.045), p(0.26, y + 0.045)],
-                    ink,
-                );
-            }
+            line(vec![p(0.583, 0.125), p(0.25, 0.125), p(0.167, 0.208), p(0.167, 0.792), p(0.25, 0.875), p(0.75, 0.875), p(0.833, 0.792), p(0.833, 0.375), p(0.583, 0.125)]);
+            line(vec![p(0.583, 0.125), p(0.583, 0.375), p(0.833, 0.375)]);
         }
 
         Icon::Folder => {
-            fill(
-                vec![p(0.06, 0.30), p(0.06, 0.16), p(0.36, 0.16), p(0.47, 0.30)],
-                color,
-            );
-            fill(
-                vec![p(0.06, 0.28), p(0.94, 0.28), p(0.94, 0.86), p(0.06, 0.86)],
-                color,
-            );
+            line(FOLDER.iter().map(|(x, y)| p(*x, *y)).collect());
         }
 
         Icon::FolderOpen => {
-            folder_open(&fill, &p, color);
+            line(vec![p(0.125, 0.79), p(0.125, 0.25), p(0.21, 0.17), p(0.375, 0.17), p(0.458, 0.25), p(0.75, 0.25), p(0.79, 0.29), p(0.79, 0.42)]);
+            line(vec![p(0.125, 0.79), p(0.25, 0.42), p(0.94, 0.42), p(0.79, 0.79), p(0.125, 0.79)]);
         }
 
         Icon::FolderPlus => {
-            folder_open(&fill, &p, color);
-            let ink = punch(color);
-            fill(
-                vec![p(0.44, 0.56), p(0.58, 0.56), p(0.58, 0.80), p(0.44, 0.80)],
-                ink,
-            );
-            fill(
-                vec![p(0.34, 0.62), p(0.68, 0.62), p(0.68, 0.74), p(0.34, 0.74)],
-                ink,
-            );
+            line(FOLDER.iter().map(|(x, y)| p(*x, *y)).collect());
+            seg(p(0.5, 0.42), p(0.5, 0.66));
+            seg(p(0.38, 0.54), p(0.62, 0.54));
+        }
+
+        Icon::Clock => {
+            painter.circle_stroke(p(0.5, 0.5), s * 0.375, stroke);
+            line(vec![p(0.5, 0.33), p(0.5, 0.5), p(0.625, 0.583)]);
         }
 
         Icon::Link => {

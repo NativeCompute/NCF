@@ -966,14 +966,14 @@ fn surfaces_cast_soft_shadows_and_selection_reads() {
         let v = h.ctx.style().visuals.clone();
         assert_ne!(v.window_shadow, egui::epaint::Shadow::NONE);
         assert_ne!(v.popup_shadow, egui::epaint::Shadow::NONE);
-        assert_eq!(v.window_rounding, egui::Rounding::same(theme::R_LG));
+        assert_eq!(v.window_rounding, egui::Rounding::same(theme::R_XL));
         let p = pal();
         let (fill, ink) = p.selected();
         assert!(contrast32(fill, ink) >= 4.5);
-        let (fill, _, ink) = ui::button_colors(true, 0.0);
-        assert_eq!(ink, p.ink, "coral buttons carry dark text");
+        let (fill, _, ink) = ui::button_colors(ui::Kind::Primary, 0.0);
+        assert_eq!(ink, p.ink, "primary buttons carry the on-accent text");
         assert!(contrast32(fill, ink) >= 4.5);
-        let (fill, _, ink) = ui::button_colors(true, 1.0);
+        let (fill, _, ink) = ui::button_colors(ui::Kind::Primary, 1.0);
         assert!(contrast32(fill, ink) >= 4.5, "and keep it on hover");
         for i in 0..6 {
             assert!(contrast32(p.bright(i), p.on_tile) >= 4.5);
@@ -989,10 +989,10 @@ fn segmented_tabs_share_the_width_they_are_given() {
     theme::set_palette(true);
     theme::apply(&h.ctx);
     let tabs = [
-        ui::SegTab { label: "Scenes", icon: None, count: None, dot: false },
-        ui::SegTab { label: "Notes", icon: None, count: Some(12), dot: false },
-        ui::SegTab { label: "Changes", icon: None, count: None, dot: true },
-        ui::SegTab { label: "Cast", icon: None, count: None, dot: false },
+        ui::SegTab { label: "Scenes", icon: None, count: None },
+        ui::SegTab { label: "Notes", icon: None, count: Some(12) },
+        ui::SegTab { label: "Changes", icon: None, count: None },
+        ui::SegTab { label: "Cast", icon: None, count: None },
     ];
     let mut sizes = Vec::new();
     h.frames(2, |ctx| {
@@ -1221,3 +1221,340 @@ fn mesh_corners_are_rounded_and_covers_are_stable() {
 }
 
 const COVER_PRINT: [theme::MeshKind; 3] = [theme::MeshKind::Cover(1), theme::MeshKind::Cover(1), theme::MeshKind::Cover(2)];
+
+fn flat(shapes: &[egui::epaint::ClippedShape]) -> Vec<egui::epaint::Shape> {
+    fn walk(s: &egui::epaint::Shape, out: &mut Vec<egui::epaint::Shape>) {
+        match s {
+            egui::epaint::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+            other => out.push(other.clone()),
+        }
+    }
+    let mut out = Vec::new();
+    shapes.iter().for_each(|c| walk(&c.shape, &mut out));
+    out
+}
+
+fn shapes_of(h: &mut Harness, events: Vec<egui::Event>, mut ui: impl FnMut(&egui::Context)) -> Vec<egui::epaint::Shape> {
+    let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(pos2(0.0, 0.0), h.size)), events, ..Default::default() };
+    let ctx = h.ctx.clone();
+    flat(&ctx.run(input, |c| ui(c)).shapes)
+}
+
+fn key(k: Key) -> egui::Event {
+    egui::Event::Key { key: k, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE }
+}
+
+#[test]
+fn every_control_is_the_size_the_brief_gives_it() {
+    let _g = lock();
+    let mut h = Harness::new(1000.0, 900.0);
+    let mut got: Vec<(&str, egui::Vec2)> = Vec::new();
+    h.frames(2, |ctx| {
+        got.clear();
+        egui::CentralPanel::default().show(ctx, |ui| {
+            let mut measure = |name: &'static str, ui: &mut egui::Ui, f: &mut dyn FnMut(&mut egui::Ui)| {
+                let r = ui.scope(|ui| f(ui)).response.rect;
+                got.push((name, r.size()));
+            };
+            for (name, size) in [("btn sm", ui::Size::Sm), ("btn md", ui::Size::Md), ("btn lg", ui::Size::Lg)] {
+                measure(name, ui, &mut |ui| {
+                    ui::Btn::new("Export").size(size).show(ui);
+                });
+            }
+            measure("icon", ui, &mut |ui| {
+                ui::icon_button(ui, Icon::Settings, "Settings", ui::ICON_BUTTON);
+            });
+            measure("icon sm", ui, &mut |ui| {
+                ui::icon_button(ui, Icon::Settings, "Settings", ui::ICON_BUTTON_SM);
+            });
+            let tabs = [ui::SegTab::new("Write"), ui::SegTab::new("Read")];
+            measure("seg", ui, &mut |ui| {
+                ui::seg_tabs(ui, &tabs, 0, None);
+            });
+            measure("seg sm", ui, &mut |ui| {
+                ui::seg_tabs_sized(ui, &tabs, 0, None, ui::Size::Sm);
+            });
+            measure("menu item", ui, &mut |ui| {
+                ui.set_width(240.0);
+                ui::MenuItem::new("Copy link").show(ui, &mut Vec::new());
+            });
+            let mut text = String::new();
+            measure("field", ui, &mut |ui| {
+                ui::Field::new(&mut text).width(240.0).show(ui);
+            });
+            let mut on = true;
+            measure("switch", ui, &mut |ui| {
+                ui::toggle(ui, &mut on);
+            });
+            measure("chip", ui, &mut |ui| {
+                ui::chip(ui, "Draft 3", ui::Chip::Neutral);
+            });
+            measure("tag", ui, &mut |ui| {
+                ui::tag(ui, "Night", Some(0));
+            });
+        });
+    });
+    let height = |name: &str| got.iter().find(|(n, _)| *n == name).map(|(_, s)| s.y).unwrap();
+    for (name, want) in [
+        ("btn sm", 32.0),
+        ("btn md", 38.0),
+        ("btn lg", 46.0),
+        ("icon", 38.0),
+        ("icon sm", 32.0),
+        ("seg", 32.0 + ui::SEG_PAD * 2.0),
+        ("seg sm", 28.0 + ui::SEG_PAD * 2.0),
+        ("menu item", 34.0),
+        ("field", 38.0),
+        ("switch", 26.0),
+        ("chip", 24.0),
+        ("tag", 20.0),
+    ] {
+        assert_eq!(height(name), want, "{name} is {} tall, the brief says {want}", height(name));
+    }
+    assert_eq!(got.iter().find(|(n, _)| *n == "switch").unwrap().1, egui::vec2(44.0, 26.0));
+    assert_eq!(ui::seg_height(ui::Size::Md), 32.0);
+    assert_eq!(ui::seg_height(ui::Size::Sm), 28.0);
+    let reach = h.ctx.style().interaction.interact_radius;
+    for name in ["btn sm", "btn md", "btn lg", "icon", "icon sm", "menu item", "field"] {
+        assert!(height(name) >= 28.0, "{name} is a hit target under 28");
+    }
+    assert!(height("seg sm") - ui::SEG_PAD * 2.0 >= 28.0, "a small segment is still 28");
+    assert!(height("switch") + reach * 2.0 >= 28.0, "the switch reaches 28 with egui's pointer reach");
+}
+
+#[test]
+fn keyboard_focus_draws_a_ring_that_follows_the_corners() {
+    let _g = lock();
+    let mut h = Harness::new(600.0, 400.0);
+    let mut rect = egui::Rect::NOTHING;
+    let draw = |ctx: &egui::Context, rect: &mut egui::Rect| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            *rect = ui::Btn::new("Export").id(egui::Id::new("ring-btn")).show(ui).rect;
+        });
+    };
+    h.frames(2, |ctx| draw(ctx, &mut rect));
+    let mut ring = None;
+    for events in [vec![key(Key::Tab)], vec![], vec![]] {
+        let shapes = shapes_of(&mut h, events, |ctx| draw(ctx, &mut rect));
+        ring = shapes.into_iter().find_map(|s| match s {
+            egui::epaint::Shape::Rect(r) if r.stroke.color == pal().focus && r.stroke.width == tokens::FOCUS_RING => Some(r),
+            _ => None,
+        });
+    }
+    let ring = ring.expect("a keyboard-focused button paints the focus ring");
+    let grow = tokens::FOCUS_OFFSET + tokens::FOCUS_RING * 0.5;
+    assert_eq!(grow, 3.0);
+    assert_eq!(ring.rect, rect.expand(grow));
+    assert_eq!(ring.rounding, egui::Rounding::same(theme::R_SM + grow));
+    h.click(rect.center(), |ctx| draw(ctx, &mut rect));
+    let shapes = shapes_of(&mut h, vec![], |ctx| draw(ctx, &mut rect));
+    assert!(
+        !shapes.iter().any(|s| matches!(s, egui::epaint::Shape::Rect(r) if r.stroke.color == pal().focus && r.stroke.width == tokens::FOCUS_RING)),
+        "a pointer press hides the ring"
+    );
+}
+
+#[test]
+fn the_colour_pairs_components_draw_read_in_both_casts() {
+    let _g = lock();
+    for dark in [true, false] {
+        theme::set_palette(dark);
+        let p = pal();
+        let on = |top: egui::Color32, ground: egui::Color32| theme::over_ground(top, ground);
+        let cast = if dark { "dark" } else { "light" };
+        let mut text: Vec<(&str, egui::Color32, egui::Color32)> = Vec::new();
+        for (name, kind) in [("primary", ui::Kind::Primary), ("danger", ui::Kind::Danger)] {
+            for hot in [0.0, 1.0] {
+                let (fill, _, ink) = ui::button_colors(kind, hot);
+                text.push((name, ink, on(fill, p.void)));
+            }
+        }
+        let (fill, _, ink) = ui::button_colors(ui::Kind::Secondary, 0.0);
+        text.push(("secondary", ink, on(fill, p.void)));
+        let (_, _, ink) = ui::button_colors(ui::Kind::Ghost, 0.0);
+        text.push(("ghost", ink, p.void));
+        text.push(("chip info", p.info_text, on(p.info_soft, p.deep)));
+        for i in 0..p.colors.tag_text.len() {
+            let (ink, fill) = p.tag(Some(i));
+            text.push(("tag", ink, on(fill, p.deep)));
+        }
+        let (ink, fill) = p.tag(None);
+        text.push(("plain tag", ink, on(fill, p.deep)));
+        text.push(("toast", p.toast_text, p.toast_bg));
+        text.push(("tooltip", p.tooltip_text, p.tooltip));
+        text.push(("menu selected", p.signal_hi, on(p.signal_soft, p.menu_bg)));
+        text.push(("menu danger", p.danger_hi, p.menu_bg));
+        text.push(("segment on", p.text, on(p.seg_on, on(p.sunken, p.void))));
+        text.push(("keycap", p.text_2, on(p.sunken, p.deep)));
+        text.push(("count badge", p.ink, p.signal));
+        text.push(("field error", p.danger_hi, p.void));
+        text.push(("link", p.signal_hi, p.void));
+        for (name, a, b) in text {
+            let c = theme::contrast(a, b);
+            assert!(c >= 4.5, "{name} text reads at {c:.2} in the {cast} cast");
+        }
+        let mut marks: Vec<(&str, egui::Color32, egui::Color32)> = Vec::new();
+        for tone in [crate::alerts::Tone::Ok, crate::alerts::Tone::Info, crate::alerts::Tone::Warn, crate::alerts::Tone::Danger] {
+            let (_, ink) = tone.toast_icon();
+            marks.push(("toast icon", ink, p.toast_bg));
+            let (_, fill, ink) = tone.ask_chip();
+            marks.push(("ask chip", ink, on(fill, p.menu_bg)));
+        }
+        marks.push(("focus ring", p.focus, p.void));
+        marks.push(("switch on", p.signal, p.deep));
+        marks.push(("field focus", p.signal, p.field));
+        marks.push(("icon", p.text_2, p.void));
+        for (name, a, b) in marks {
+            let c = theme::contrast(a, b);
+            assert!(c >= 3.0, "{name} reads at {c:.2} in the {cast} cast");
+        }
+    }
+    theme::set_palette(true);
+}
+
+#[test]
+fn icons_stroke_at_a_tenth_and_only_the_full_star_is_filled() {
+    let _g = lock();
+    assert!((crate::icons::stroke_width(18.0) - 1.8).abs() < 1e-4);
+    assert_eq!(crate::icons::FILLED, [Icon::StarFilled]);
+    let mut h = Harness::new(200.0, 200.0);
+    let at = egui::Rect::from_min_size(pos2(20.0, 20.0), egui::vec2(18.0, 18.0));
+    for icon in &Icon::ALL {
+        let shapes = shapes_of(&mut h, vec![], |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                crate::icons::draw(ui.painter(), at, *icon, egui::Color32::WHITE);
+            });
+        });
+        let mut big_fill = false;
+        for s in &shapes {
+            match s {
+                egui::epaint::Shape::LineSegment { stroke, .. } => assert!((stroke.width - 1.8).abs() < 1e-4, "{icon:?} strokes at {}", stroke.width),
+                egui::epaint::Shape::Path(path) => {
+                    if path.stroke.width > 0.0 {
+                        assert!((path.stroke.width - 1.8).abs() < 1e-4, "{icon:?} strokes at {}", path.stroke.width);
+                    }
+                    if path.fill.a() > 0 && path.points.len() > 2 {
+                        let r = egui::Rect::from_points(&path.points);
+                        big_fill |= r.width() * r.height() > 9.0;
+                    }
+                }
+                egui::epaint::Shape::Circle(c) => {
+                    if c.fill.a() > 0 {
+                        big_fill |= c.radius > 2.0;
+                    }
+                    if c.stroke.width > 0.0 {
+                        assert!((c.stroke.width - 1.8).abs() < 1e-4, "{icon:?} rings at {}", c.stroke.width);
+                    }
+                }
+                egui::epaint::Shape::Rect(r) => {
+                    if r.fill.a() > 0 {
+                        big_fill |= r.rect.area() > 9.0;
+                    }
+                }
+                egui::epaint::Shape::Mesh(m) => {
+                    let r = egui::Rect::from_points(&m.vertices.iter().map(|v| v.pos).collect::<Vec<_>>());
+                    big_fill |= r.area() > 9.0;
+                }
+                _ => {}
+            }
+        }
+        assert_eq!(big_fill, crate::icons::FILLED.contains(icon), "{icon:?} {} a filled shape", if big_fill { "paints" } else { "lacks" });
+    }
+}
+
+#[test]
+fn a_toast_rises_in_and_drops_out() {
+    let _g = lock();
+    crate::anim::set_enabled(true);
+    let (y, a) = crate::alerts::toast_motion(0.0, false);
+    assert_eq!((y, a), (8.0, 0.0));
+    let (y, a) = crate::alerts::toast_motion(tokens::MOTION_TOAST_IN, false);
+    assert_eq!((y, a), (0.0, 1.0));
+    assert_eq!(tokens::MOTION_TOAST_IN, 0.2);
+    let (y, a) = crate::alerts::toast_motion(0.1, false);
+    assert!(y < 4.0 && a > 0.5, "the rise eases out");
+    let (y, a) = crate::alerts::toast_motion(0.0, true);
+    assert_eq!((y, a), (0.0, 1.0));
+    let (y, a) = crate::alerts::toast_motion(tokens::MOTION_TOAST_OUT, true);
+    assert_eq!((y, a), (6.0, 0.0));
+    assert_eq!(tokens::MOTION_TOAST_OUT, 0.3);
+    crate::anim::set_enabled(false);
+    assert_eq!(crate::alerts::toast_motion(0.0, false), (0.0, 1.0), "with motion off a toast just appears");
+}
+
+#[test]
+fn enter_never_confirms_a_danger_ask_and_esc_always_cancels() {
+    use crate::alerts::{Deck, Tone};
+    let _g = lock();
+    assert!(!crate::alerts::enter_confirms(Tone::Danger, false));
+    assert!(crate::alerts::enter_confirms(Tone::Info, false));
+    assert!(!crate::alerts::enter_confirms(Tone::Info, true), "a prompt's field takes its own Enter");
+    let mut h = Harness::new(900.0, 700.0);
+    let mut deck: Deck<&'static str> = Deck::default();
+    deck.ask("Delete Launch notes?", "It goes to the bin.", "Delete", Tone::Danger, "delete");
+    let mut got = None;
+    for _ in 0..3 {
+        h.run(|ctx| got = got.take().or(deck.show(ctx)));
+    }
+    let shapes = shapes_of(&mut h, vec![], |ctx| got = got.take().or(deck.show(ctx)));
+    let words: Vec<String> = shapes
+        .iter()
+        .filter_map(|s| match s {
+            egui::epaint::Shape::Text(t) => Some(t.galley.job.text.clone()),
+            _ => None,
+        })
+        .collect();
+    assert!(words.iter().any(|w| w == "Delete"), "the danger button names the action");
+    assert!(!words.iter().any(|w| w == "OK" || w == "Yes"));
+    for _ in 0..3 {
+        h.run_with(vec![key(Key::Enter)], |ctx| got = got.take().or(deck.show(ctx)));
+    }
+    assert!(got.is_none(), "Enter gives no answer on a danger ask");
+    assert!(deck.asking());
+    h.run_with(vec![key(Key::Escape)], |ctx| got = got.take().or(deck.show(ctx)));
+    assert!(got.is_none(), "Esc is a cancel, not a yes");
+    assert!(!deck.asking(), "Esc closes the danger ask");
+
+    deck.ask("Update now?", "", "Update", Tone::Info, "update");
+    let mut got = None;
+    h.frames(2, |ctx| got = got.take().or(deck.show(ctx)));
+    h.run_with(vec![key(Key::Enter)], |ctx| got = got.take().or(deck.show(ctx)));
+    assert_eq!(got.map(|a| a.action), Some("update"), "Enter confirms a plain ask");
+}
+
+#[test]
+fn tags_segments_and_toasts_paint_no_status_dots() {
+    use crate::alerts::{Deck, Tone};
+    let _g = lock();
+    let mut h = Harness::new(1000.0, 800.0);
+    for dark in [true, false] {
+        theme::set_palette(dark);
+        theme::apply(&h.ctx);
+        let mut deck: Deck<&'static str> = Deck::default();
+        deck.say("Saved", "To Documents.", Tone::Info);
+        deck.ok("Exported", "Ledger.pdf");
+        deck.warn("Could not save", "The folder is read-only.");
+        deck.offer("Moved to the bin", "", Tone::Info, "Undo", "undo");
+        let tabs = [ui::SegTab::new("Write"), ui::SegTab { label: "Notes", icon: None, count: Some(3) }, ui::SegTab::new("Read")];
+        let mut draw = |ctx: &egui::Context| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                for i in 0..6 {
+                    ui::tag(ui, "Night", Some(i));
+                }
+                ui::tag(ui, "Unsorted", None);
+                ui::chip(ui, "Blue revision", ui::Chip::Info);
+                ui::seg_tabs(ui, &tabs, 1, None);
+                ui::seg_tabs_sized(ui, &tabs, 0, Some(400.0), ui::Size::Sm);
+            });
+            deck.show(ctx);
+        };
+        h.frames(3, &mut draw);
+        let shapes = shapes_of(&mut h, vec![], &mut draw);
+        for s in shapes {
+            if let egui::epaint::Shape::Circle(c) = s {
+                assert!(c.radius <= 2.0 || c.radius >= 4.0, "a {}px dot was painted", c.radius * 2.0);
+            }
+        }
+    }
+    theme::set_palette(true);
+}

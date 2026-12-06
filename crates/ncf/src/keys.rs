@@ -398,46 +398,57 @@ pub fn settings_ui<C: Command>(ui: &mut egui::Ui, keymap: &mut Keymap<C>, captur
     changed
 }
 
+pub const CAP_H: f32 = 18.0;
+pub const CAP_PAD: f32 = 6.0;
+pub const CAP_RADIUS: f32 = 6.0;
+
+pub fn cap_size(ctx: &egui::Context, text: &str) -> Vec2 {
+    Vec2::new(theme::tracked_width(ctx, text, theme::font_type(crate::tokens::TYPE_KBD), 0.0) + CAP_PAD * 2.0, CAP_H)
+}
+
+pub fn cap_at(painter: &egui::Painter, rect: Rect, text: &str) {
+    let p = pal();
+    let round = egui::Rounding::same(CAP_RADIUS);
+    painter.rect_filled(rect, round, p.sunken);
+    painter.rect_stroke(rect.shrink(0.5), round, Stroke::new(crate::tokens::LINE, p.line));
+    painter.text(rect.center(), egui::Align2::CENTER_CENTER, text, theme::font_type(crate::tokens::TYPE_KBD), p.text_2);
+}
+
+pub fn cap_text(ui: &mut egui::Ui, text: &str) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(cap_size(ui.ctx(), text), egui::Sense::hover());
+    cap_at(ui.painter(), rect, text);
+    resp
+}
+
+pub fn cap(ui: &mut egui::Ui, c: &KeyboardShortcut) -> egui::Response {
+    cap_text(ui, &label(c))
+}
+
 pub fn keycap(ui: &mut egui::Ui, text: &str, listening: bool, custom: bool) -> bool {
     let p = pal();
-    let font = theme::font_med(theme::T_MICRO);
+    let font = theme::font_type(crate::tokens::TYPE_KBD);
     let g = ui.painter().layout_no_wrap(text.to_string(), font, p.text);
-    let size = Vec2::new(g.rect.width() + 20.0, 24.0);
+    let size = Vec2::new(g.rect.width() + 20.0, 26.0);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-    let hot = anim::ease(ui.ctx(), resp.id, resp.hovered(), anim::HOVER);
-    let lit = anim::ease(ui.ctx(), resp.id.with("lit"), listening, anim::HOVER);
-    let fill = theme::mix(p.panel_2, theme::mix(p.panel_2, p.signal, 0.25), lit.max(0.4 * hot));
-    ui.painter().rect_filled(rect, egui::Rounding::same(8.0), fill);
-    ui.painter().line_segment(
-        [
-            rect.left_bottom() + Vec2::new(5.0, -0.5),
-            rect.right_bottom() + Vec2::new(-5.0, -0.5),
-        ],
-        Stroke::new(1.0_f32, theme::wash(p.line_strong, 160)),
-    );
+    let hot = anim::ease(ui.ctx(), resp.id, resp.hovered(), crate::tokens::MOTION_QUICK);
+    let round = egui::Rounding::same(CAP_RADIUS);
+    let fill = if listening { p.signal_soft } else { theme::mix(p.sunken, p.hover_fill(), hot) };
+    ui.painter().rect_filled(rect, round, fill);
     let edge = if listening {
-        theme::wash(p.signal_hi, 200)
+        p.signal
     } else if custom {
-        theme::wash(p.signal_hi, 110)
+        p.line_strong
     } else {
-        theme::wash(p.line_strong, 140)
+        theme::mix(p.line, p.line_strong, hot)
     };
-    ui.painter().rect_stroke(rect, egui::Rounding::same(8.0), Stroke::new(1.0_f32, edge));
-    let ink = if listening {
-        p.signal_hi
-    } else if custom {
-        theme::mix(p.text, p.signal_hi, 0.35)
-    } else {
-        theme::mix(p.text_2, p.text, hot)
-    };
+    ui.painter().rect_stroke(rect.shrink(0.5), round, Stroke::new(crate::tokens::LINE, edge));
+    let ink = if listening || custom { p.text } else { theme::mix(p.text_2, p.text, hot) };
     let at = Rect::from_center_size(rect.center(), g.rect.size()).min;
     ui.painter().galley(at, g, ink);
     if listening {
         anim::keep_going(ui.ctx());
     }
-    if resp.hovered() {
-        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-    }
-    resp.on_hover_text(if listening { "Press the keys · Esc cancels" } else { "Click, then press the keys you want" })
-        .clicked()
+    crate::ui::focus(ui, &resp, rect, CAP_RADIUS);
+    crate::ui::pointing(ui, &resp);
+    crate::ui::tip(resp, if listening { "Press the keys · Esc cancels" } else { "Click, then press the keys you want" }, None).clicked()
 }

@@ -230,8 +230,8 @@ impl Updater {
             let note_h = wrapped.rect.height().max(15.0);
             painter.galley(Pos2::new(left, note_top), wrapped, note_colour);
             let rule_y = note_top + note_h + 12.0;
-            let row_mid = rule_y + 22.0;
-            let needed = (row_mid + 15.0 + 20.0 - rect.top()).ceil();
+            let row_mid = rule_y + 14.0 + ui::BUTTON_H * 0.5;
+            let needed = (row_mid + ui::BUTTON_H * 0.5 + 20.0 - rect.top()).ceil();
             if needed > self.height + 0.5 {
                 self.height = needed;
                 ctx.send_viewport_cmd(egui::ViewportCommand::MinInnerSize(Vec2::new(SIZE.x, needed)));
@@ -245,17 +245,17 @@ impl Updater {
                 _ => 0.0,
             };
             let track = Rect::from_min_size(Pos2::new(left, track_y), Vec2::new(width, BAR_H));
-            painter.rect_filled(track, egui::Rounding::same(BAR_H * 0.5), p.line_strong);
-            let filled = track.width() * overall.clamp(0.0, 1.0);
-            if filled > 0.5 {
-                painter.rect_filled(
-                    Rect::from_min_size(track.min, Vec2::new(filled.max(BAR_H), BAR_H)),
-                    egui::Rounding::same(BAR_H * 0.5),
-                    if failed { p.danger } else { p.signal },
-                );
+            if failed {
+                painter.rect_filled(track, egui::Rounding::same(BAR_H * 0.5), p.sunken);
+                let filled = track.width() * overall.clamp(0.0, 1.0);
+                if filled > 0.5 {
+                    painter.rect_filled(Rect::from_min_size(track.min, Vec2::new(filled.max(BAR_H), BAR_H)), egui::Rounding::same(BAR_H * 0.5), p.danger);
+                }
+            } else {
+                theme::gradient_bar(&painter, track, overall.clamp(0.0, 1.0));
             }
 
-            let bar = Rect::from_center_size(Pos2::new(left + width * 0.5, row_mid), Vec2::new(width, 32.0));
+            let bar = Rect::from_center_size(Pos2::new(left + width * 0.5, row_mid), Vec2::new(width, ui::BUTTON_H));
             let mut buttons = ui.new_child(egui::UiBuilder::new().max_rect(bar).layout(Layout::right_to_left(Align::Center)));
             if failed {
                 if ui::button(&mut buttons, &format!("Open {}", self.plan.name), None, true) {
