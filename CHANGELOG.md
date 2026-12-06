@@ -136,6 +136,18 @@ Every component follows brief §7, on the phase 1 roles and sizes and the phase 
   - Enter never confirms a danger ask, and Esc always cancels;
   - tags, segments and toasts paint no status dots.
 
+### Shell
+
+- **NCF lays out the window.** New optional `NcfApp` methods `parts`, `crumb`, `sidebar`, `toolbar`, `inspector`, `status_bar`, `palette_items` and `run` fill a 52 title bar, a 232 sidebar, a toolbar, a 300 inspector (hidden below 1080 wide) and a 38 status bar, each on its own fill with 1px hairlines between. `ui` is now the stage, with no padding; the old 14px inset is gone, so pad pages with `LAYOUT_HOME_PAD`. The app template does.
+- **The sidebar footer** is NCF's: a Settings link and, when signed in to the cloud, an account row (initials, name, plan) that opens Settings on Account. Signed out there is no row. Without a sidebar the settings gear stays in the title bar.
+- **Command palette** on Ctrl/Cmd+K or the title search trigger: `ui::palette`, `ui::PaletteItem`, `ui::PaletteState`, `ui::palette_filter`. NCF adds Open settings, Switch to light/dark, Check for updates and About; other actions go to `NcfApp::run`, which falls back to `answer`.
+- **Title bar:** `chrome::TITLE_H` is 52 (was 44) and the side inset is 14 (was 2). A 22 mark, the name in the wide 700 cut at 14, and the crumb at 13 in `text_3` after a `/`. Window buttons are 32 squares at `R_SM` with tooltips, not circles; Close fills `danger`. The centre slot keeps clear of the name and crumb.
+- **New:** `ui::side_primary`, `ui::status_text`, `app::regions`, `app::Parts`, `app::Regions`, `app::TOOLBAR_H`, `chrome::window_outline`, `Shell::open_palette`, `Shell::open_palette_with`, `Shell::palette_open`, `Shell::inspector_shown`.
+- **Keyboard:** the window's drag area and resize grips are no longer Tab stops, so Tab goes straight from the search trigger to the window buttons and the sidebar.
+- **Updater:** step markers are icons: a check for done steps, the spinner for the current one, a warning for the one that failed, and nothing for steps not reached.
+- **Gallery:** uses the shell. Sections are in the sidebar, the cast switch is in the toolbar, "On this page" in the inspector jumps to a block, and the status bar counts sections, blocks and icons. New flags `--size WxH` and `--palette "query"`.
+- **Tests:** region sizes at 1320×900, the inspector hiding at 1000 wide, no gaps or overlaps at 880×580; palette ranking; Ctrl+K, typing, ↓ ↓ Enter and Esc, and no palette during a confirmation; the sidebar footer signed out; Tab reaching the search trigger, the sidebar links and Settings with a ring; shell colour pairs at 4.5:1 in both casts; no dots in the updater.
+
 ### Contrast changes from the reference
 
 Each was moved to the nearest value that passes.

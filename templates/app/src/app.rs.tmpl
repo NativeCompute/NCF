@@ -104,118 +104,120 @@ impl NcfApp for App {
         }
 
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            let w = ui.available_width().min(1100.0);
-            ui.add_space(14.0);
-            ui.horizontal(|ui| {
-                ui.set_width(w);
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 2.0;
-                    ui::eyebrow(ui, &format!("{} / {} items", shell.info.name, self.items.len()));
-                    ui.add_space(6.0);
-                    ui::giant_fit(ui, "Your items", 34.0, 22.0, (w - 200.0).max(120.0));
-                });
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui::button_response(ui, "New item", Some(Icon::Plus), true, Some(140.0)).on_hover_text(format!("New item · {}+N", ncf::OS.command_key())).clicked() {
-                        self.adding = true;
-                    }
-                });
-            });
-            ui.add_space(14.0);
-            let hint = format!("Search  ·  {}+F", ncf::OS.command_key());
-            let search = ui::field(ui, &mut self.search, &hint, w.min(380.0));
-            if self.focus_search {
-                search.request_focus();
-                self.focus_search = false;
-            }
-            ui.add_space(16.0);
-
-            if self.adding {
-                theme::panel_frame().inner_margin(egui::Margin::same(18.0)).show(ui, |ui| {
-                    ui.set_width(w - 38.0);
-                    ui::section(ui, "New item");
-                    let r = ui::field(ui, &mut self.draft, "What is it called?", w - 38.0);
-                    r.request_focus();
-                    let enter = r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
-                    ui.add_space(8.0);
-                    ui.horizontal(|ui| {
-                        if ui::button(ui, "Add", None, true) || enter {
-                            self.add(shell);
-                        }
-                        if ui::button(ui, "Cancel", None, false) || ui.input(|i| i.key_pressed(Key::Escape)) {
-                            self.adding = false;
-                            self.draft.clear();
+            egui::Frame::none().inner_margin(egui::Margin::symmetric(ncf::tokens::LAYOUT_HOME_PAD, 0.0)).show(ui, |ui| {
+                let w = ui.available_width().min(1100.0);
+                ui.add_space(14.0);
+                ui.horizontal(|ui| {
+                    ui.set_width(w);
+                    ui.vertical(|ui| {
+                        ui.spacing_mut().item_spacing.y = 2.0;
+                        ui::eyebrow(ui, &format!("{} / {} items", shell.info.name, self.items.len()));
+                        ui.add_space(6.0);
+                        ui::giant_fit(ui, "Your items", 34.0, 22.0, (w - 200.0).max(120.0));
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui::button_response(ui, "New item", Some(Icon::Plus), true, Some(140.0)).on_hover_text(format!("New item · {}+N", ncf::OS.command_key())).clicked() {
+                            self.adding = true;
                         }
                     });
                 });
-                ui.add_space(16.0);
-            }
-
-            let needle = self.search.trim().to_lowercase();
-            let shown: Vec<(usize, String)> = self
-                .items
-                .iter()
-                .enumerate()
-                .filter(|(_, t)| needle.is_empty() || t.to_lowercase().contains(&needle))
-                .map(|(i, t)| (i, t.clone()))
-                .collect();
-
-            if self.items.is_empty() {
-                theme::panel_frame().inner_margin(egui::Margin::symmetric(28.0, 26.0)).show(ui, |ui| {
-                    ui.set_width(w - 58.0);
-                    ui::giant(ui, "Nothing yet", 26.0);
-                    ui.add_space(4.0);
-                    ui::body(ui, "Make your first item and it shows up here.");
-                    ui.add_space(12.0);
-                    if ui::button(ui, "New item", Some(Icon::Plus), true) {
-                        self.adding = true;
-                    }
-                });
-            } else if shown.is_empty() {
-                ui::caption(ui, "Nothing matches.");
-            } else {
-                ui::hud(ui, &format!("Items / {:02}", shown.len()), Some(p.text_2));
-                ui.add_space(8.0);
-                let gap = 14.0;
-                let cols = (((w + gap) / (CARD_W + gap)).floor() as usize).max(1);
-                let card_w = (w - gap * (cols - 1) as f32) / cols as f32;
-                let card_h = if self.compact { 64.0 } else { 104.0 };
-                for row in shown.chunks(cols) {
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = gap;
-                        for (i, title) in row {
-                            let (rect, resp) = ui.allocate_exact_size(Vec2::new(card_w, card_h), Sense::click());
-                            let hot = anim::ease(ui.ctx(), resp.id, resp.hovered(), anim::HOVER);
-                            theme::surface(ui.painter(), rect, theme::R_LG, if hot > 0.5 { theme::Lift::Float } else { theme::Lift::Rest });
-                            theme::top_edge(ui.painter(), rect);
-                            let clip = ui.painter().with_clip_rect(rect.shrink(1.0));
-                            let font = theme::font_bold(theme::T_BODY);
-                            clip.text(
-                                Pos2::new(rect.left() + 16.0, rect.top() + 24.0),
-                                egui::Align2::LEFT_CENTER,
-                                ui::elide_to_width(ui.ctx(), title, font.clone(), 0.0, card_w - 60.0),
-                                font,
-                                p.text,
-                            );
-                            if !self.compact {
-                                theme::tracked_text(&clip, Pos2::new(rect.left() + 16.0, rect.bottom() - 22.0), &format!("ITEM {:02}", i + 1), theme::font_hud(theme::T_MICRO + 0.5), p.text_3, theme::HUD_TRACKING);
-                            }
-                            let bin = Rect::from_center_size(Pos2::new(rect.right() - 22.0, rect.top() + 24.0), Vec2::splat(24.0));
-                            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(bin));
-                            if hot > 0.02 && ui::icon_button(&mut child, Icon::Trash, "Delete", 24.0) {
-                                shell.ask(&format!("Delete “{}”?", ui::elide(title, 40)), "It can't be brought back.", "Delete", true, &format!("delete:{i}"));
-                            }
-                        }
-                    });
-                    ui.add_space(gap);
+                ui.add_space(14.0);
+                let hint = format!("Search  ·  {}+F", ncf::OS.command_key());
+                let search = ui::field(ui, &mut self.search, &hint, w.min(380.0));
+                if self.focus_search {
+                    search.request_focus();
+                    self.focus_search = false;
                 }
-            }
+                ui.add_space(16.0);
 
-            ui.add_space(24.0);
-            let (r, _) = ui.allocate_exact_size(Vec2::new(w, 16.0), Sense::hover());
-            if ui::maker_line(ui, r, true, shell.info.name) {
-                shell.open_url(ncf::NATIVECOMPUTE_URL);
-            }
-            ui.add_space(12.0);
+                if self.adding {
+                    theme::panel_frame().inner_margin(egui::Margin::same(18.0)).show(ui, |ui| {
+                        ui.set_width(w - 38.0);
+                        ui::section(ui, "New item");
+                        let r = ui::field(ui, &mut self.draft, "What is it called?", w - 38.0);
+                        r.request_focus();
+                        let enter = r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+                        ui.add_space(8.0);
+                        ui.horizontal(|ui| {
+                            if ui::button(ui, "Add", None, true) || enter {
+                                self.add(shell);
+                            }
+                            if ui::button(ui, "Cancel", None, false) || ui.input(|i| i.key_pressed(Key::Escape)) {
+                                self.adding = false;
+                                self.draft.clear();
+                            }
+                        });
+                    });
+                    ui.add_space(16.0);
+                }
+
+                let needle = self.search.trim().to_lowercase();
+                let shown: Vec<(usize, String)> = self
+                    .items
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, t)| needle.is_empty() || t.to_lowercase().contains(&needle))
+                    .map(|(i, t)| (i, t.clone()))
+                    .collect();
+
+                if self.items.is_empty() {
+                    theme::panel_frame().inner_margin(egui::Margin::symmetric(28.0, 26.0)).show(ui, |ui| {
+                        ui.set_width(w - 58.0);
+                        ui::giant(ui, "Nothing yet", 26.0);
+                        ui.add_space(4.0);
+                        ui::body(ui, "Make your first item and it shows up here.");
+                        ui.add_space(12.0);
+                        if ui::button(ui, "New item", Some(Icon::Plus), true) {
+                            self.adding = true;
+                        }
+                    });
+                } else if shown.is_empty() {
+                    ui::caption(ui, "Nothing matches.");
+                } else {
+                    ui::hud(ui, &format!("Items / {:02}", shown.len()), Some(p.text_2));
+                    ui.add_space(8.0);
+                    let gap = 14.0;
+                    let cols = (((w + gap) / (CARD_W + gap)).floor() as usize).max(1);
+                    let card_w = (w - gap * (cols - 1) as f32) / cols as f32;
+                    let card_h = if self.compact { 64.0 } else { 104.0 };
+                    for row in shown.chunks(cols) {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = gap;
+                            for (i, title) in row {
+                                let (rect, resp) = ui.allocate_exact_size(Vec2::new(card_w, card_h), Sense::click());
+                                let hot = anim::ease(ui.ctx(), resp.id, resp.hovered(), anim::HOVER);
+                                theme::surface(ui.painter(), rect, theme::R_LG, if hot > 0.5 { theme::Lift::Float } else { theme::Lift::Rest });
+                                theme::top_edge(ui.painter(), rect);
+                                let clip = ui.painter().with_clip_rect(rect.shrink(1.0));
+                                let font = theme::font_bold(theme::T_BODY);
+                                clip.text(
+                                    Pos2::new(rect.left() + 16.0, rect.top() + 24.0),
+                                    egui::Align2::LEFT_CENTER,
+                                    ui::elide_to_width(ui.ctx(), title, font.clone(), 0.0, card_w - 60.0),
+                                    font,
+                                    p.text,
+                                );
+                                if !self.compact {
+                                    theme::tracked_text(&clip, Pos2::new(rect.left() + 16.0, rect.bottom() - 22.0), &format!("ITEM {:02}", i + 1), theme::font_hud(theme::T_MICRO + 0.5), p.text_3, theme::HUD_TRACKING);
+                                }
+                                let bin = Rect::from_center_size(Pos2::new(rect.right() - 22.0, rect.top() + 24.0), Vec2::splat(24.0));
+                                let mut child = ui.new_child(egui::UiBuilder::new().max_rect(bin));
+                                if hot > 0.02 && ui::icon_button(&mut child, Icon::Trash, "Delete", 24.0) {
+                                    shell.ask(&format!("Delete “{}”?", ui::elide(title, 40)), "It can't be brought back.", "Delete", true, &format!("delete:{i}"));
+                                }
+                            }
+                        });
+                        ui.add_space(gap);
+                    }
+                }
+
+                ui.add_space(24.0);
+                let (r, _) = ui.allocate_exact_size(Vec2::new(w, 16.0), Sense::hover());
+                if ui::maker_line(ui, r, true, shell.info.name) {
+                    shell.open_url(ncf::NATIVECOMPUTE_URL);
+                }
+                ui.add_space(12.0);
+            });
         });
     }
 

@@ -7,7 +7,7 @@ use crate::icons::{self, Icon};
 use crate::theme::{self, pal};
 use crate::tokens;
 
-pub use crate::parts::{avatar, dialog, DIALOG_FOOT, DIALOG_GAP, DIALOG_HEAD, lane, link_arrow, tile, tile_frame, tile_header, update_box, Card, Dialog, DialogOut, Lead, Note, Row, Trailing, AVATAR};
+pub use crate::parts::{avatar, dialog, lane, link_arrow, palette, palette_filter, tile, tile_frame, tile_header, update_box, Card, Dialog, DialogOut, Lead, Note, PaletteItem, PaletteState, Row, Trailing, AVATAR, DIALOG_FOOT, DIALOG_GAP, DIALOG_HEAD, PALETTE_GROUP_W, PALETTE_ITEM_H, PALETTE_LIST_MAX, PALETTE_TOP};
 
 // pieces here---
 
@@ -506,8 +506,8 @@ pub fn chip_button(ui: &mut egui::Ui, text: &str) -> bool {
 
 pub fn stat(ui: &mut egui::Ui, value: &str, unit: &str) -> Response {
     let p = pal();
-    let strong = theme::font_bold(theme::T_SM);
-    let soft = theme::font(theme::T_SM);
+    let strong = theme::font_bold(STATUS_TEXT);
+    let soft = theme::font(STATUS_TEXT);
     let vw = theme::tracked_width(ui.ctx(), value, strong.clone(), 0.0);
     let uw = if unit.is_empty() { 0.0 } else { theme::tracked_width(ui.ctx(), unit, soft.clone(), 0.0) + 4.0 };
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(vw + uw, 18.0), Sense::hover());
@@ -1561,3 +1561,20 @@ pub fn empty_state(ui: &mut egui::Ui, icon: Icon, title: &str, body: &str, actio
     clicked
 }
 
+
+// shell parts here---
+
+pub const SIDE_PRIMARY_GAP: f32 = 10.0;
+pub const STATUS_TEXT: f32 = 12.5;
+pub const STATUS_GAP: f32 = 18.0;
+
+pub fn side_primary(ui: &mut egui::Ui, label: &str, icon: Icon) -> Response {
+    let w = ui.available_width();
+    let resp = Btn::primary(label).icon(icon).width(w).show(ui);
+    ui.add_space(SIDE_PRIMARY_GAP);
+    resp
+}
+
+pub fn status_text(ui: &mut egui::Ui, text: &str) -> Response {
+    ui.label(egui::RichText::new(text).font(theme::font(STATUS_TEXT)).color(pal().text_2))
+}

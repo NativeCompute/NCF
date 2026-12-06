@@ -50,6 +50,9 @@ struct Gallery {
     cloud: Option<ncf::cloud::fake::Demo>,
     cloud_part: String,
     scroll: Option<f32>,
+    jump: Option<f32>,
+    size: Option<Vec2>,
+    outline: Outline,
 }
 
 impl Gallery {
@@ -75,12 +78,32 @@ impl Gallery {
             cloud: None,
             cloud_part: String::new(),
             scroll: None,
+            jump: None,
+            size: None,
+            outline: Outline::default(),
         }
     }
 }
 
+#[derive(Clone, Default)]
+struct Outline {
+    origin: f32,
+    view: f32,
+    blocks: Vec<(String, f32)>,
+}
+
+fn outline_id() -> egui::Id {
+    egui::Id::new("gallery-outline")
+}
+
 fn block(ui: &mut egui::Ui, title: &str, call: &str, body: impl FnOnce(&mut egui::Ui)) {
     let p = pal();
+    let top = ui.cursor().top();
+    ui.ctx().data_mut(|d| {
+        let o = d.get_temp_mut_or_default::<Outline>(outline_id());
+        let y = top - o.origin;
+        o.blocks.push((title.to_string(), y));
+    });
     ui.horizontal(|ui| {
         ui::hud(ui, title, Some(p.text_2));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -94,52 +117,144 @@ fn block(ui: &mut egui::Ui, title: &str, call: &str, body: impl FnOnce(&mut egui
     ui.add_space(10.0);
 }
 
+const CASTS: [(&str, ncf::settings::Appearance); 3] = [("System", ncf::settings::Appearance::System), ("Light", ncf::settings::Appearance::Light), ("Dark", ncf::settings::Appearance::Dark)];
+const GROUPS: [(&str, std::ops::Range<usize>); 2] = [("Basics", 0..4), ("More", 4..9)];
+
+fn shot_command(section: &str) -> String {
+    let cast = if pal().dark { "dark" } else { "light" };
+    format!("cargo run -p ncf-gallery -- --{cast} --no-splash --section {}", section.to_lowercase())
+}
+
+impl Gallery {
+    fn page(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
+        match self.section {
+            0 => self.type_page(ui),
+            1 => self.controls_page(ui, shell),
+            2 => self.surfaces_page(ui),
+            3 => self.colour_page(ui),
+            4 => self.icons_page(ui),
+            5 => self.marks_page(ui),
+            6 => self.notices_page(ui, shell),
+            7 => self.motion_page(ui),
+            _ => self.cloud_page(ui, shell),
+        }
+    }
+
+    fn go(&mut self, section: usize) {
+        if section != self.section {
+            self.section = section;
+            self.scroll = None;
+            self.jump = Some(0.0);
+        }
+    }
+}
+
 impl NcfApp for Gallery {
-    fn title_extras(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
-        let light = !pal().dark;
-        if ui::icon_button(ui, if light { Icon::Moon } else { Icon::Sun }, if light { "Dark" } else { "Light" }, ui::ICON_BUTTON_SM) {
-            shell.set_light(!light);
+    fn parts(&self, _shell: &Shell) -> app::Parts {
+        app::Parts::ALL
+    }
+
+    fn crumb(&self) -> Option<String> {
+        Some(SECTIONS[self.section].0.to_string())
+    }
+
+    fn sidebar(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
+        if ui::side_primary(ui, "Visit NativeCompute", Icon::Link).clicked() {
+            shell.open_url(ncf::NATIVECOMPUTE_URL);
+        }
+        for (group, range) in GROUPS {
+            ui::side_section(ui, group);
+            for k in range {
+                let (name, icon) = SECTIONS[k];
+                if ui::side_link(ui, icon, name, None, self.section == k).clicked() {
+                    self.go(k);
+                }
+            }
+        }
+    }
+
+    fn toolbar(&mut self, left: &mut egui::Ui, right: &mut egui::Ui, shell: &mut Shell) {
+        let tabs: Vec<ui::SegTab> = CASTS.iter().map(|(n, _)| ui::SegTab::new(n)).collect();
+        let now = CASTS.iter().position(|(_, a)| *a == shell.look.appearance).unwrap_or(0);
+        if let Some(k) = ui::seg_tabs_sized(left, &tabs, now, None, ui::Size::Sm) {
+            shell.set_appearance(CASTS[k].1);
+        }
+        if ui::Btn::primary("Open palette").size(ui::Size::Sm).show(right).clicked() {
+            shell.open_palette();
+        }
+        if ui::Btn::ghost("Copy shot command").icon(Icon::Copy).size(ui::Size::Sm).show(right).clicked() {
+            right.ctx().copy_text(shot_command(SECTIONS[self.section].0));
+            shell.ok("Copied", "The shot command for this page is on your clipboard.");
+        }
+    }
+
+    fn inspector(&mut self, ui: &mut egui::Ui, _shell: &mut Shell) {
+        let o = self.outline.clone();
+        ui::side_section(ui, "On this page");
+        if o.blocks.is_empty() {
+            ui::caption(ui, "This page has no blocks.");
+            return;
+        }
+        let here = o.blocks.iter().rposition(|(_, y)| *y <= o.view + 1.0).unwrap_or(0);
+        egui::ScrollArea::vertical().id_salt("gallery-outline").auto_shrink([false, false]).show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            for (k, (title, y)) in o.blocks.iter().enumerate() {
+                if ui::side_link(ui, Icon::ChevronRight, title, None, k == here).clicked() {
+                    self.jump = Some(*y);
+                }
+            }
+        });
+    }
+
+    fn status_bar(&mut self, left: &mut egui::Ui, right: &mut egui::Ui, _shell: &mut Shell) {
+        let o = &self.outline;
+        ui::stat(left, &SECTIONS.len().to_string(), "sections");
+        ui::stat(left, &o.blocks.len().to_string(), if o.blocks.len() == 1 { "block on this page" } else { "blocks on this page" });
+        ui::stat(left, &Icon::ALL.len().to_string(), "icons");
+        ui::status_text(right, &format!("NCF {}", ncf::VERSION));
+    }
+
+    fn palette_items(&mut self, _shell: &Shell) -> Vec<ui::PaletteItem> {
+        let mut v: Vec<ui::PaletteItem> = SECTIONS.iter().enumerate().map(|(k, (name, _))| ui::PaletteItem::new("Section", name, &format!("section:{k}"))).collect();
+        v.extend(self.outline.blocks.iter().map(|(t, y)| ui::PaletteItem::new("Block", t, &format!("block:{y}"))));
+        v
+    }
+
+    fn run(&mut self, action: &str, shell: &mut Shell) {
+        if let Some(k) = action.strip_prefix("section:").and_then(|n| n.parse::<usize>().ok()) {
+            self.go(k.min(SECTIONS.len() - 1));
+        } else if let Some(y) = action.strip_prefix("block:").and_then(|n| n.parse::<f32>().ok()) {
+            self.jump = Some(y);
+        } else {
+            self.answer(action, None, shell);
         }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
-        let full = ui.available_rect_before_wrap();
-        let nav = Rect::from_min_size(full.min + Vec2::new(0.0, 12.0), Vec2::new(196.0, full.height() - 12.0));
-        let mut n = ui.new_child(egui::UiBuilder::new().max_rect(nav).layout(Layout::top_down(Align::Min)));
-        ui::eyebrow(&mut n, &format!("NCF {}", ncf::VERSION));
-        n.add_space(10.0);
-        if let Some(k) = ui::vertical_tabs(&mut n, &SECTIONS, self.section) {
-            self.section = k;
+        if let Some(size) = self.size.take() {
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
         }
-        let maker = Rect::from_min_max(Pos2::new(nav.left(), nav.bottom() - 24.0), nav.right_bottom());
-        if ui::maker_line(&mut n, maker, false, "NCF") {
-            shell.open_url(ncf::NATIVECOMPUTE_URL);
-        }
-
-        let pane = Rect::from_min_max(Pos2::new(nav.right() + 28.0, full.top() + 12.0), full.max);
+        let pane = ui.max_rect().shrink2(Vec2::new(tokens::LAYOUT_HOME_PAD, 0.0));
         let mut c = ui.new_child(egui::UiBuilder::new().max_rect(pane).layout(Layout::top_down(Align::Min)));
+        c.add_space(tokens::LAYOUT_HOME_PAD * 0.75);
         let (name, _) = SECTIONS[self.section];
-        ui::eyebrow(&mut c, &format!("Gallery · {}", if pal().dark { "dark" } else { "light" }));
-        ui::giant_fit(&mut c, name, 52.0, 28.0, pane.width());
+        ui::giant_fit(&mut c, name, 44.0, 28.0, pane.width());
         c.add_space(14.0);
         let mut area = egui::ScrollArea::vertical().id_salt(("gallery", self.section)).auto_shrink([false, false]);
-        if let Some(y) = self.scroll {
+        if let Some(y) = self.jump.take().or(self.scroll) {
             area = area.vertical_scroll_offset(y);
         }
-        area.show(&mut c, |ui| {
+        let ctx = c.ctx().clone();
+        let out = area.show(&mut c, |ui| {
             ui.set_max_width(ui.available_width() - 18.0);
-            match self.section {
-                0 => self.type_page(ui),
-                1 => self.controls_page(ui, shell),
-                2 => self.surfaces_page(ui),
-                3 => self.colour_page(ui),
-                4 => self.icons_page(ui),
-                5 => self.marks_page(ui),
-                6 => self.notices_page(ui, shell),
-                7 => self.motion_page(ui),
-                _ => self.cloud_page(ui, shell),
-            }
+            let origin = ui.cursor().top();
+            ctx.data_mut(|d| d.insert_temp(outline_id(), Outline { origin, view: 0.0, blocks: Vec::new() }));
+            self.page(ui, shell);
+            ui.add_space(tokens::LAYOUT_HOME_PAD);
         });
+        let mut o = ctx.data(|d| d.get_temp::<Outline>(outline_id())).unwrap_or_default();
+        o.view = out.state.offset.y;
+        self.outline = o;
     }
 
     fn answer(&mut self, action: &str, _text: Option<String>, shell: &mut Shell) {
@@ -820,9 +935,18 @@ fn main() -> ncf::eframe::Result<()> {
     let cloud_part = args.iter().position(|a| a == "--cloud").and_then(|i| args.get(i + 1)).cloned().unwrap_or_default();
     let section = if cloud_part.is_empty() { section } else { SECTIONS.len() - 1 };
     let scroll = args.iter().position(|a| a == "--scroll").and_then(|i| args.get(i + 1)).and_then(|s| s.parse::<f32>().ok());
+    let size = args.iter().position(|a| a == "--size").and_then(|i| args.get(i + 1)).and_then(|s| {
+        let (w, h) = s.split_once('x')?;
+        Some(Vec2::new(w.parse().ok()?, h.parse().ok()?))
+    });
+    let palette = args.iter().position(|a| a == "--palette").and_then(|i| args.get(i + 1)).cloned();
     app::run_with(shell, move |_ctx, shell| {
         let mut g = Gallery::new(section);
         g.scroll = scroll;
+        g.size = size;
+        if let Some(q) = palette {
+            shell.open_palette_with(&q);
+        }
         match cloud_part.as_str() {
             "settings" | "settings-orgs" => {
                 shell.cloud = Some(ncf::cloud::fake::demo(INFO).signed_in);

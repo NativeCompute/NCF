@@ -9,7 +9,7 @@ use crate::settings::{self, Look};
 use crate::splash::{self, Splash};
 use crate::theme::{self, pal};
 use crate::update::{self, Status};
-use crate::{anim, chrome, platform, ui, AppInfo};
+use crate::{anim, chrome, platform, tokens, ui, AppInfo};
 
 pub const SIZE: Vec2 = Vec2::new(1320.0, 900.0);
 pub const MIN_SIZE: Vec2 = Vec2::new(880.0, 580.0);
@@ -34,6 +34,73 @@ pub trait NcfApp {
     fn synced_settings(&self) -> &'static [&'static str] {
         &[]
     }
+    fn parts(&self, _shell: &Shell) -> Parts {
+        Parts::default()
+    }
+    fn crumb(&self) -> Option<String> {
+        None
+    }
+    fn sidebar(&mut self, _ui: &mut egui::Ui, _shell: &mut Shell) {}
+    fn toolbar(&mut self, _left: &mut egui::Ui, _right: &mut egui::Ui, _shell: &mut Shell) {}
+    fn inspector(&mut self, _ui: &mut egui::Ui, _shell: &mut Shell) {}
+    fn status_bar(&mut self, _left: &mut egui::Ui, _right: &mut egui::Ui, _shell: &mut Shell) {}
+    fn palette_items(&mut self, _shell: &Shell) -> Vec<ui::PaletteItem> {
+        Vec::new()
+    }
+    fn run(&mut self, action: &str, shell: &mut Shell) {
+        self.answer(action, None, shell);
+    }
+}
+
+// layout here---
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Parts {
+    pub sidebar: bool,
+    pub toolbar: bool,
+    pub inspector: bool,
+    pub status: bool,
+}
+
+impl Parts {
+    pub const ALL: Parts = Parts { sidebar: true, toolbar: true, inspector: true, status: true };
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Regions {
+    pub title: Rect,
+    pub sidebar: Option<Rect>,
+    pub toolbar: Option<Rect>,
+    pub stage: Rect,
+    pub inspector: Option<Rect>,
+    pub status: Option<Rect>,
+}
+
+pub const TOOLBAR_H: f32 = tokens::LAYOUT_CONTROL_SM_H + tokens::LAYOUT_TOOLBAR_PAD_Y * 2.0;
+
+pub fn regions(screen: Rect, parts: Parts) -> Regions {
+    let title = Rect::from_min_size(screen.min, Vec2::new(screen.width(), tokens::LAYOUT_TITLEBAR_H));
+    let body = Rect::from_min_max(Pos2::new(screen.left(), title.bottom()), screen.max);
+    let sidebar = parts.sidebar.then(|| Rect::from_min_size(body.min, Vec2::new(tokens::LAYOUT_SIDE_W.min(body.width()), body.height())));
+    let main = Rect::from_min_max(Pos2::new(sidebar.map(|s| s.right()).unwrap_or(body.left()), body.top()), body.max);
+    let toolbar = parts.toolbar.then(|| Rect::from_min_size(main.min, Vec2::new(main.width(), TOOLBAR_H)));
+    let status = parts.status.then(|| Rect::from_min_max(Pos2::new(main.left(), main.bottom() - tokens::LAYOUT_STATUS_H), main.max));
+    let mid = Rect::from_min_max(
+        Pos2::new(main.left(), toolbar.map(|t| t.bottom()).unwrap_or(main.top())),
+        Pos2::new(main.right(), status.map(|s| s.top()).unwrap_or(main.bottom())),
+    );
+    let room = screen.width() >= tokens::LAYOUT_INSPECTOR_HIDE_BELOW;
+    let inspector = (parts.inspector && room).then(|| Rect::from_min_max(Pos2::new(mid.right() - tokens::LAYOUT_INSPECTOR_W, mid.top()), mid.max));
+    let stage = Rect::from_min_max(mid.min, Pos2::new(inspector.map(|i| i.left()).unwrap_or(mid.right()), mid.bottom()));
+    Regions { title, sidebar, toolbar, stage, inspector, status }
+}
+
+pub fn palette_key() -> egui::KeyboardShortcut {
+    crate::keys::shortcut(egui::Modifiers::COMMAND, egui::Key::K)
+}
+
+pub fn settings_key() -> egui::KeyboardShortcut {
+    crate::keys::shortcut(egui::Modifiers::COMMAND, egui::Key::Comma)
 }
 
 // shell here---
@@ -53,6 +120,9 @@ pub struct Shell {
     save_due: bool,
     update_rx: Option<Receiver<Status>>,
     extra_settings: Vec<(String, String)>,
+    palette: ui::PaletteState,
+    inspector_shown: bool,
+    announce_update: bool,
     #[cfg(feature = "cloud")]
     pub cloud: Option<crate::cloud::Account>,
 }
@@ -77,6 +147,9 @@ impl Shell {
             save_due: false,
             update_rx: None,
             extra_settings,
+            palette: ui::PaletteState::default(),
+            inspector_shown: false,
+            announce_update: false,
             #[cfg(feature = "cloud")]
             cloud: None,
         }
@@ -137,6 +210,28 @@ impl Shell {
 
     pub fn settings_open(&self) -> bool {
         self.settings_open
+    }
+
+    pub fn open_palette(&mut self) {
+        if !self.deck.asking() && self.offer.is_none() {
+            self.settings_open = false;
+            self.palette.open();
+        }
+    }
+
+    pub fn open_palette_with(&mut self, query: &str) {
+        self.open_palette();
+        if self.palette.open {
+            self.palette.query = query.to_string();
+        }
+    }
+
+    pub fn palette_open(&self) -> bool {
+        self.palette.open
+    }
+
+    pub fn inspector_shown(&self) -> bool {
+        self.inspector_shown
     }
 
     pub fn set_light(&mut self, light: bool) {
@@ -384,6 +479,13 @@ pub fn frame<A: NcfApp>(ctx: &egui::Context, app: &mut A, shell: &mut Shell) {
     if let Some(rx) = &shell.update_rx {
         if let Ok(status) = rx.try_recv() {
             shell.update_rx = None;
+            if std::mem::take(&mut shell.announce_update) {
+                match &status {
+                    Status::Latest => shell.ok("You have the latest version", &format!("{} {}", shell.info.name, shell.info.version)),
+                    Status::Failed => shell.warn("Couldn't check for updates", "Check your connection, then try again."),
+                    _ => {}
+                }
+            }
             shell.update = status;
             shell.offer = shell.offer_for_update();
         }
@@ -395,26 +497,95 @@ pub fn frame<A: NcfApp>(ctx: &egui::Context, app: &mut A, shell: &mut Shell) {
     chrome::backdrop(ctx, pal().void);
     chrome::resize_handles(ctx);
 
+    let parts = app.parts(shell);
+    let r = regions(ctx.screen_rect(), parts);
+    shell.inspector_shown = r.inspector.is_some();
     egui::CentralPanel::default().frame(egui::Frame::none()).show(ctx, |ui| {
+        paint_regions(ui.painter(), &r);
+        chrome::window_outline(ui.painter());
         let info = shell.info;
+        let crumb = app.crumb();
         let mut open_settings = false;
-        chrome::title_bar(ui, ctx, &info, |ui| {
-            if ui::icon_button(ui, Icon::Settings, &format!("Settings · {}+,", crate::OS.command_key()), 28.0) {
+        let mut open_palette = false;
+        let mut title = region_ui(ui, r.title, Layout::left_to_right(Align::Center));
+        chrome::title_bar_with(
+            &mut title,
+            ctx,
+            &info,
+            crumb.as_deref(),
+            |ui| {
+                let w = ui.available_width();
+                let chord = crate::keys::label(&palette_key());
+                if ui::search_trigger(ui, w, "Search or jump to\u{2026}", &chord).clicked() {
+                    open_palette = true;
+                }
+            },
+            |ui| {
+                if !parts.sidebar && ui::icon_button_chord(ui, Icon::Settings, "Settings", &settings_key(), ui::ICON_BUTTON_SM) {
+                    open_settings = true;
+                }
+                app.title_extras(ui, shell);
+                shell.debug.tag(ui);
+            },
+        );
+        if let Some(rect) = r.sidebar {
+            if sidebar(ui, rect, app, shell) {
                 open_settings = true;
             }
-            app.title_extras(ui, shell);
-            shell.debug.tag(ui);
-        });
+        }
+        if let Some(rect) = r.toolbar {
+            let inner = Rect::from_min_max(rect.min, rect.max - Vec2::new(0.0, tokens::LINE)).shrink2(Vec2::new(tokens::LAYOUT_TOOLBAR_PAD_X, tokens::LAYOUT_TOOLBAR_PAD_Y));
+            let mut left = region_ui(ui, inner, Layout::left_to_right(Align::Center));
+            let mut right = region_ui(ui, inner, Layout::right_to_left(Align::Center));
+            left.spacing_mut().item_spacing.x = TOOLBAR_GAP;
+            right.spacing_mut().item_spacing.x = TOOLBAR_GAP;
+            app.toolbar(&mut left, &mut right, shell);
+        }
+        let mut stage = region_ui(ui, r.stage, Layout::top_down(Align::Min));
+        app.ui(&mut stage, shell);
+        if let Some(rect) = r.inspector {
+            let inner = Rect::from_min_max(rect.min + Vec2::new(tokens::LINE, 0.0), rect.max).shrink(tokens::LAYOUT_INSPECTOR_PAD);
+            let mut ins = region_ui(ui, inner, Layout::top_down(Align::Min));
+            ins.spacing_mut().item_spacing.y = tokens::LAYOUT_INSPECTOR_PAD;
+            app.inspector(&mut ins, shell);
+        }
+        if let Some(rect) = r.status {
+            let inner = Rect::from_min_max(rect.min + Vec2::new(0.0, tokens::LINE), rect.max).shrink2(Vec2::new(tokens::LAYOUT_TOOLBAR_PAD_X, 0.0));
+            let mut left = region_ui(ui, inner, Layout::left_to_right(Align::Center));
+            let mut right = region_ui(ui, inner, Layout::right_to_left(Align::Center));
+            left.spacing_mut().item_spacing.x = ui::STATUS_GAP;
+            right.spacing_mut().item_spacing.x = ui::STATUS_GAP;
+            app.status_bar(&mut left, &mut right, shell);
+        }
         if open_settings {
             shell.settings_open = !shell.settings_open;
         }
-        let rect = ui.available_rect_before_wrap().shrink2(Vec2::new(14.0, 0.0));
-        let mut content = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_max(rect.min, rect.max - Vec2::new(0.0, 14.0))));
-        app.ui(&mut content, shell);
+        if open_palette {
+            shell.open_palette();
+        }
     });
 
-    if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Comma)) {
+    if ctx.input_mut(|i| i.consume_shortcut(&settings_key())) {
         shell.settings_open = !shell.settings_open;
+    }
+    if ctx.input_mut(|i| i.consume_shortcut(&palette_key())) {
+        if shell.palette.open {
+            shell.palette.close();
+        } else {
+            shell.open_palette();
+        }
+    }
+    if shell.palette.open {
+        let mut items = app.palette_items(shell);
+        items.extend(ncf_items(shell));
+        let mut palette = std::mem::take(&mut shell.palette);
+        let chosen = ui::palette(ctx, &mut palette, &items);
+        shell.palette = palette;
+        if let Some(action) = chosen {
+            if !run_ncf(ctx, shell, &action) {
+                app.run(&action, shell);
+            }
+        }
     }
     if shell.settings_open {
         settings_window(ctx, app, shell);
@@ -547,6 +718,147 @@ pub fn apply_debug(ctx: &egui::Context, shell: &mut Shell, request: &crate::debu
         }
         _ => {}
     }
+}
+
+// shell regions here---
+
+pub const TOOLBAR_GAP: f32 = 8.0;
+pub const ACCOUNT_H: f32 = 44.0;
+const FOOT_GAP: f32 = 10.0;
+
+fn region_ui(ui: &mut egui::Ui, rect: Rect, layout: Layout) -> egui::Ui {
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(layout));
+    child.set_clip_rect(rect.intersect(ui.clip_rect()));
+    child
+}
+
+pub fn paint_regions(painter: &egui::Painter, r: &Regions) {
+    let p = pal();
+    let line = Stroke::new(tokens::LINE, p.line);
+    let h = |y: f32, a: f32, b: f32| painter.line_segment([Pos2::new(a, y), Pos2::new(b, y)], line);
+    let v = |x: f32, a: f32, b: f32| painter.line_segment([Pos2::new(x, a), Pos2::new(x, b)], line);
+    painter.rect_filled(r.stage, egui::Rounding::ZERO, p.stage);
+    painter.rect_filled(r.title, egui::Rounding::ZERO, p.titlebar);
+    h(r.title.bottom() - 0.5, r.title.left(), r.title.right());
+    if let Some(s) = r.sidebar {
+        painter.rect_filled(s, egui::Rounding::ZERO, p.side_bg);
+        v(s.right() - 0.5, s.top(), s.bottom());
+    }
+    if let Some(t) = r.toolbar {
+        painter.rect_filled(t, egui::Rounding::ZERO, p.toolbar_bg);
+        h(t.bottom() - 0.5, t.left(), t.right());
+    }
+    if let Some(i) = r.inspector {
+        painter.rect_filled(i, egui::Rounding::ZERO, p.side_bg);
+        v(i.left() + 0.5, i.top(), i.bottom());
+    }
+    if let Some(s) = r.status {
+        painter.rect_filled(s, egui::Rounding::ZERO, p.toolbar_bg);
+        h(s.top() + 0.5, s.left(), s.right());
+    }
+}
+
+pub struct AccountLine {
+    pub initials: String,
+    pub name: String,
+    pub caption: String,
+    pub hue: usize,
+}
+
+pub fn initials_of(name: &str) -> String {
+    let letters: String = name.split_whitespace().filter_map(|w| w.chars().next()).take(2).collect();
+    if letters.is_empty() {
+        "?".into()
+    } else {
+        letters.to_uppercase()
+    }
+}
+
+#[cfg(feature = "cloud")]
+fn account_line(shell: &Shell) -> Option<AccountLine> {
+    let a = shell.cloud.as_ref()?;
+    if !a.signed_in() {
+        return None;
+    }
+    let me = a.me.as_ref()?;
+    let name = if me.display_name.trim().is_empty() { me.email.clone() } else { me.display_name.clone() };
+    let caption = if me.plan.name.trim().is_empty() { me.email.clone() } else { format!("{} plan", me.plan.name) };
+    Some(AccountLine { initials: initials_of(&name.replace(['@', '.'], " ")), name, caption, hue: me.avatar_hue.rem_euclid(4) as usize })
+}
+
+#[cfg(not(feature = "cloud"))]
+fn account_line(_shell: &Shell) -> Option<AccountLine> {
+    None
+}
+
+pub fn sidebar_foot_h(account: bool) -> f32 {
+    tokens::LINE + FOOT_GAP + ui::SIDE_ROW_H + if account { 4.0 + ACCOUNT_H } else { 0.0 }
+}
+
+fn sidebar<A: NcfApp>(ui: &mut egui::Ui, rect: Rect, app: &mut A, shell: &mut Shell) -> bool {
+    let p = pal();
+    let mut open_settings = false;
+    let inner = Rect::from_min_max(rect.min, rect.max - Vec2::new(tokens::LINE, 0.0)).shrink2(Vec2::new(tokens::LAYOUT_SIDE_PAD_X, tokens::LAYOUT_SIDE_PAD_Y));
+    let account = account_line(shell);
+    let foot_h = sidebar_foot_h(account.is_some());
+    let foot_top = inner.bottom() - foot_h;
+    let top = Rect::from_min_max(inner.min, Pos2::new(inner.right(), foot_top - FOOT_GAP));
+    let mut t = region_ui(ui, top, Layout::top_down(Align::Min));
+    egui::ScrollArea::vertical().id_salt("ncf-sidebar").auto_shrink([false, false]).show(&mut t, |ui| {
+        ui.spacing_mut().item_spacing.y = 2.0;
+        app.sidebar(ui, shell);
+    });
+    ui.painter().line_segment([Pos2::new(rect.left(), foot_top + 0.5), Pos2::new(rect.right() - tokens::LINE, foot_top + 0.5)], Stroke::new(tokens::LINE, p.line));
+    let foot = Rect::from_min_max(Pos2::new(inner.left(), foot_top + tokens::LINE + FOOT_GAP), inner.max);
+    let mut f = region_ui(ui, foot, Layout::top_down(Align::Min));
+    f.spacing_mut().item_spacing.y = 4.0;
+    let link = ui::side_link(&mut f, Icon::Settings, "Settings", None, shell.settings_open);
+    if ui::tip(link, "Settings", Some(&settings_key())).clicked() {
+        open_settings = true;
+    }
+    if let Some(a) = account {
+        let (row, resp) = f.allocate_exact_size(Vec2::new(f.available_width(), ACCOUNT_H), Sense::click());
+        let hot = anim::ease(f.ctx(), resp.id, resp.hovered(), tokens::MOTION_QUICK);
+        ui::nav_fill(f.painter(), row, theme::R_XS, hot, 0.0);
+        let av = Rect::from_center_size(Pos2::new(row.left() + 6.0 + ui::AVATAR * 0.5, row.center().y), Vec2::splat(ui::AVATAR));
+        ui::avatar(f.painter(), av, &a.initials, a.hue);
+        let x = av.right() + 10.0;
+        let room = row.right() - x - 6.0;
+        let nf = theme::font_bold(theme::T_SM);
+        let cf = theme::font(theme::T_CAP);
+        f.painter().text(Pos2::new(x, row.center().y - 1.0), egui::Align2::LEFT_BOTTOM, ui::elide_to_width(f.ctx(), &a.name, nf.clone(), 0.0, room), nf, p.text);
+        f.painter().text(Pos2::new(x, row.center().y + 1.0), egui::Align2::LEFT_TOP, ui::elide_to_width(f.ctx(), &a.caption, cf.clone(), 0.0, room), cf, p.text_3);
+        ui::focus(&f, &resp, row, theme::R_XS);
+        ui::pointing(&f, &resp);
+        if ui::tip(resp, "Account", None).clicked() {
+            shell.open_settings("Account");
+        }
+    }
+    open_settings
+}
+
+pub fn ncf_items(shell: &Shell) -> Vec<ui::PaletteItem> {
+    let mut v = vec![ui::PaletteItem::new("App", "Open settings", "ncf-settings").chord(Some(settings_key()))];
+    v.push(ui::PaletteItem::new("App", if pal().dark { "Switch to light" } else { "Switch to dark" }, "ncf-cast"));
+    if !shell.info.repo.is_empty() {
+        v.push(ui::PaletteItem::new("App", "Check for updates", "ncf-check-updates"));
+    }
+    v.push(ui::PaletteItem::new("App", &format!("About {}", shell.info.name), "ncf-about"));
+    v
+}
+
+pub fn run_ncf(_ctx: &egui::Context, shell: &mut Shell, action: &str) -> bool {
+    match action {
+        "ncf-settings" => shell.open_settings("Appearance"),
+        "ncf-cast" => shell.set_light(pal().dark),
+        "ncf-check-updates" => {
+            shell.announce_update = true;
+            shell.check_for_updates();
+        }
+        "ncf-about" => shell.open_settings("About"),
+        _ => return false,
+    }
+    true
 }
 
 // settings window here---

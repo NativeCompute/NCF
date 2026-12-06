@@ -481,3 +481,236 @@ pub fn update_box(ui: &mut egui::Ui, title: &str, detail: &str, fraction: Option
     }
     resp
 }
+
+// palette here---
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct PaletteItem {
+    pub group: String,
+    pub label: String,
+    pub action: String,
+    pub chord: Option<egui::KeyboardShortcut>,
+}
+
+impl PaletteItem {
+    pub fn new(group: &str, label: &str, action: &str) -> PaletteItem {
+        PaletteItem { group: group.into(), label: label.into(), action: action.into(), chord: None }
+    }
+
+    pub fn chord(mut self, chord: Option<egui::KeyboardShortcut>) -> Self {
+        self.chord = chord;
+        self
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct PaletteState {
+    pub open: bool,
+    pub query: String,
+    pub selected: usize,
+    last_query: String,
+    follow: bool,
+}
+
+impl PaletteState {
+    pub fn open(&mut self) {
+        self.open = true;
+        self.query.clear();
+        self.last_query.clear();
+        self.selected = 0;
+        self.follow = true;
+    }
+
+    pub fn close(&mut self) {
+        self.open = false;
+    }
+
+    pub fn toggle(&mut self) {
+        if self.open {
+            self.close();
+        } else {
+            self.open();
+        }
+    }
+}
+
+pub const PALETTE_ITEM_H: f32 = 42.0;
+pub const PALETTE_LIST_MAX: f32 = 330.0;
+pub const PALETTE_GROUP_W: f32 = 70.0;
+pub const PALETTE_TOP: f32 = 0.18;
+pub const PALETTE_HINT: &str = "Search or run a command";
+pub const PALETTE_NONE: &str = "Nothing matches. Try another word.";
+
+pub fn palette_filter(items: &[PaletteItem], query: &str) -> Vec<usize> {
+    let words: Vec<String> = query.split_whitespace().map(|w| w.to_lowercase()).collect();
+    if words.is_empty() {
+        return (0..items.len()).collect();
+    }
+    let whole = words.join(" ");
+    let mut hits: Vec<(u8, usize)> = Vec::new();
+    for (i, item) in items.iter().enumerate() {
+        let label = item.label.to_lowercase();
+        let hay = format!("{} {}", item.group.to_lowercase(), label);
+        if !words.iter().all(|w| hay.contains(w.as_str())) {
+            continue;
+        }
+        let starts = |w: &str| hay.split_whitespace().any(|h| h.starts_with(w));
+        let rank = if label.starts_with(&whole) {
+            0
+        } else if words.iter().all(|w| starts(w)) {
+            1
+        } else {
+            2
+        };
+        hits.push((rank, i));
+    }
+    hits.sort_by_key(|h| h.0);
+    hits.into_iter().map(|h| h.1).collect()
+}
+
+pub fn palette(ctx: &egui::Context, state: &mut PaletteState, items: &[PaletteItem]) -> Option<String> {
+    if !state.open {
+        return None;
+    }
+    let p = pal();
+    let t = anim::ease(ctx, "ncf-palette", true, tokens::MOTION_QUICK);
+    let (up, down, enter, esc) = ctx.input_mut(|i| {
+        (
+            i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowUp),
+            i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowDown),
+            i.consume_key(egui::Modifiers::NONE, egui::Key::Enter),
+            i.consume_key(egui::Modifiers::NONE, egui::Key::Escape),
+        )
+    });
+    if crate::ui::scrim(ctx, "ncf-palette-scrim", t) || esc {
+        state.close();
+        return None;
+    }
+    let screen = ctx.screen_rect();
+    let width = tokens::LAYOUT_PALETTE_W.min(screen.width() - 32.0);
+    let at = Pos2::new(screen.center().x - width * 0.5, screen.top() + screen.height() * PALETTE_TOP);
+    let mut chosen: Option<String> = None;
+    egui::Area::new(egui::Id::new("ncf-palette"))
+        .order(egui::Order::Foreground)
+        .fixed_pos(at)
+        .movable(false)
+        .show(ctx, |ui| {
+            ui.multiply_opacity(t);
+            egui::Frame::none()
+                .fill(p.menu_bg)
+                .stroke(Stroke::new(tokens::LINE, p.line_strong))
+                .rounding(egui::Rounding::same(theme::R_XL))
+                .shadow(theme::shadow_of(theme::Lift::Lift))
+                .show(ui, |ui| {
+                    ui.set_width(width);
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                    egui::Frame::none().inner_margin(egui::Margin::symmetric(16.0, 14.0)).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 10.0;
+                            let (r, _) = ui.allocate_exact_size(Vec2::splat(18.0), Sense::hover());
+                            icons::draw(ui.painter(), r, Icon::Search, p.text_3);
+                            let esc_w = crate::keys::cap_size(ui.ctx(), "Esc").x;
+                            let room = (ui.available_width() - esc_w - 10.0).max(40.0);
+                            let edit = egui::TextEdit::singleline(&mut state.query)
+                                .id(egui::Id::new("ncf-palette-input"))
+                                .frame(false)
+                                .margin(Vec2::ZERO)
+                                .font(theme::font_med(16.0))
+                                .text_color(p.text)
+                                .hint_text(egui::RichText::new(PALETTE_HINT).font(theme::font_med(16.0)).color(p.text_3))
+                                .desired_width(room)
+                                .lock_focus(true);
+                            let resp = ui.add(edit);
+                            if !resp.has_focus() {
+                                resp.request_focus();
+                            }
+                            crate::keys::cap_text(ui, "Esc");
+                        });
+                    });
+                    rule_across(ui);
+                    if state.query != state.last_query {
+                        state.last_query = state.query.clone();
+                        state.selected = 0;
+                        state.follow = true;
+                    }
+                    let hits = palette_filter(items, &state.query);
+                    if !hits.is_empty() {
+                        if down {
+                            state.selected = (state.selected + 1) % hits.len();
+                            state.follow = true;
+                        }
+                        if up {
+                            state.selected = (state.selected + hits.len() - 1) % hits.len();
+                            state.follow = true;
+                        }
+                        state.selected = state.selected.min(hits.len() - 1);
+                        if enter {
+                            chosen = Some(items[hits[state.selected]].action.clone());
+                        }
+                    }
+                    egui::Frame::none().inner_margin(egui::Margin::same(8.0)).show(ui, |ui| {
+                        if hits.is_empty() {
+                            egui::Frame::none().inner_margin(egui::Margin::same(10.0)).show(ui, |ui| {
+                                ui.label(egui::RichText::new(PALETTE_NONE).font(theme::font(theme::T_BODY)).color(p.text_2));
+                            });
+                            return;
+                        }
+                        egui::ScrollArea::vertical().id_salt("ncf-palette-list").max_height(PALETTE_LIST_MAX).auto_shrink([false, true]).show(ui, |ui| {
+                            ui.spacing_mut().item_spacing.y = 2.0;
+                            for (k, &i) in hits.iter().enumerate() {
+                                let item = &items[i];
+                                let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), PALETTE_ITEM_H), Sense::click());
+                                if resp.hovered() && ui.input(|i| i.pointer.delta() != Vec2::ZERO) {
+                                    state.selected = k;
+                                }
+                                let on = k == state.selected;
+                                if on {
+                                    ui.painter().rect_filled(rect, egui::Rounding::same(theme::R_XS), p.signal_soft);
+                                    if state.follow {
+                                        ui.scroll_to_rect(rect, None);
+                                    }
+                                }
+                                let ink = if on { p.signal_hi } else { p.text };
+                                let mid = rect.center().y;
+                                let gf = theme::font(theme::T_CAP);
+                                let group = elide_to_width(ui.ctx(), &item.group, gf.clone(), 0.0, PALETTE_GROUP_W - 8.0);
+                                ui.painter().text(Pos2::new(rect.left() + 12.0, mid), egui::Align2::LEFT_CENTER, group, gf, p.text_3);
+                                let mut right = rect.right() - 12.0;
+                                if let Some(c) = &item.chord {
+                                    let text = crate::keys::label(c);
+                                    let size = crate::keys::cap_size(ui.ctx(), &text);
+                                    crate::keys::cap_at(ui.painter(), Rect::from_min_size(Pos2::new(right - size.x, mid - size.y * 0.5), size), &text);
+                                    right -= size.x + 10.0;
+                                }
+                                let lx = rect.left() + 12.0 + PALETTE_GROUP_W;
+                                let lf = theme::font_med(theme::T_BODY);
+                                let label = elide_to_width(ui.ctx(), &item.label, lf.clone(), 0.0, (right - lx).max(20.0));
+                                ui.painter().text(Pos2::new(lx, mid), egui::Align2::LEFT_CENTER, label, lf, ink);
+                                pointing(ui, &resp);
+                                if resp.clicked() {
+                                    chosen = Some(item.action.clone());
+                                }
+                            }
+                        });
+                        state.follow = false;
+                    });
+                    rule_across(ui);
+                    egui::Frame::none().inner_margin(egui::Margin::symmetric(16.0, 10.0)).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            for (keys, what) in [(&["↑", "↓"][..], "Move"), (&["Enter"][..], "Open"), (&["Esc"][..], "Close")] {
+                                ui.spacing_mut().item_spacing.x = 4.0;
+                                for k in keys {
+                                    crate::keys::cap_text(ui, k);
+                                }
+                                ui.label(egui::RichText::new(what).font(theme::font(theme::T_CAP)).color(p.text_3));
+                                ui.add_space(12.0);
+                            }
+                        });
+                    });
+                });
+        });
+    if chosen.is_some() {
+        state.close();
+    }
+    chosen
+}

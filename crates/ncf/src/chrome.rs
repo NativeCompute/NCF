@@ -4,7 +4,9 @@ use crate::anim;
 use crate::theme::{self, pal};
 use crate::Os;
 
-pub const TITLE_H: f32 = 44.0;
+pub const TITLE_H: f32 = crate::tokens::LAYOUT_TITLEBAR_H;
+pub const MARK: f32 = 22.0;
+pub const WINDOW_BUTTON: f32 = 32.0;
 pub const TRAFFIC_LIGHTS: f32 = 78.0;
 pub const MIN_SIZE: Vec2 = Vec2::new(880.0, 580.0);
 
@@ -80,7 +82,7 @@ pub fn title_inset(os: Os, fullscreen: bool) -> f32 {
     if native_frame(os) && !fullscreen {
         TRAFFIC_LIGHTS
     } else {
-        2.0
+        crate::tokens::LAYOUT_TITLEBAR_PAD
     }
 }
 
@@ -94,9 +96,16 @@ pub fn backdrop(ctx: &egui::Context, fill: egui::Color32) {
     } else {
         painter.rect_filled(rect, egui::Rounding::same(r), fill);
     }
+    window_outline(&painter);
+}
+
+pub fn window_outline(painter: &egui::Painter) {
     if crate::WEB || native_frame(crate::OS) {
         return;
     }
+    let p = pal();
+    let rect = painter.ctx().screen_rect();
+    let r = window_radius(painter.ctx(), theme::R_SM);
     painter.rect_stroke(
         rect.shrink(0.5),
         egui::Rounding::same(r),
@@ -140,7 +149,7 @@ pub fn title_bar_with(
     let full = Rect::from_min_size(ui.cursor().min, Vec2::new(ui.available_width(), TITLE_H));
 
     if !crate::WEB {
-        let drag = ui.interact(full, ui.id().with("ncf-titlebar"), Sense::click_and_drag());
+        let drag = ui.interact(full, ui.id().with("ncf-titlebar"), Sense { click: true, drag: true, focusable: false });
         if drag.drag_started_by(egui::PointerButton::Primary) {
             ctx.send_viewport_cmd(ViewportCommand::StartDrag);
         }
@@ -157,37 +166,36 @@ pub fn title_bar_with(
     row.spacing_mut().item_spacing.x = 9.0;
     row.add_space(title_inset(crate::OS, fullscreen(ctx)));
 
-    row.spacing_mut().item_spacing.x = 6.0;
-    let (mark, _) = row.allocate_exact_size(Vec2::splat(20.0), Sense::hover());
+    row.spacing_mut().item_spacing.x = 10.0;
+    let (mark, _) = row.allocate_exact_size(Vec2::splat(MARK), Sense::hover());
     app.mark.paint(row.painter(), mark);
-    row.label(
-        egui::RichText::new(app.name)
-            .font(egui::FontId::new(15.0, theme::bold()))
-            .color(p.text),
-    );
+    row.label(egui::RichText::new(app.name).font(theme::font_type(crate::tokens::TYPE_LANE)).color(p.text));
     if let Some(c) = crumb.filter(|c| !c.is_empty()) {
-        row.add_space(12.0);
+        row.label(egui::RichText::new("/").font(theme::font(theme::T_SM)).color(p.line_strong));
         row.label(egui::RichText::new(c).font(theme::font(theme::T_SM)).color(p.text_3));
     }
     row.spacing_mut().item_spacing.x = 9.0;
     let mid_w = SEARCH_W.min(full.width() * 0.34);
-    if mid_w > 160.0 {
-        let mid = Rect::from_center_size(full.center(), Vec2::new(mid_w, full.height()));
+    let mid = Rect::from_center_size(full.center(), Vec2::new(mid_w, full.height()));
+    let mid = Rect::from_min_max(Pos2::new(mid.left().max(row.cursor().min.x + 16.0), mid.top()), mid.max);
+    if mid.width() > 160.0 {
         let mut m = ui.new_child(egui::UiBuilder::new().max_rect(mid).layout(egui::Layout::left_to_right(egui::Align::Center)));
         centre(&mut m);
     }
 
     row.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
-        if !crate::WEB && !native_frame(crate::OS) {
-            if window_button(ui, Glyph::Close, p.danger) {
+        let buttons = !crate::WEB && !native_frame(crate::OS);
+        ui.add_space(if buttons { crate::tokens::LAYOUT_TITLEBAR_PAD * 0.5 } else { crate::tokens::LAYOUT_TITLEBAR_PAD } - 4.0);
+        if buttons {
+            if window_button(ui, Glyph::Close, "Close") {
                 ctx.send_viewport_cmd(ViewportCommand::Close);
             }
             let max = maximized(ctx);
-            if window_button(ui, if max { Glyph::Restore } else { Glyph::Max }, p.signal) {
+            if window_button(ui, if max { Glyph::Restore } else { Glyph::Max }, if max { "Restore" } else { "Maximise" }) {
                 ctx.send_viewport_cmd(ViewportCommand::Maximized(!max));
             }
-            if window_button(ui, Glyph::Min, p.signal) {
+            if window_button(ui, Glyph::Min, "Minimise") {
                 ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
             }
         }
@@ -205,19 +213,18 @@ enum Glyph {
     Close,
 }
 
-fn window_button(ui: &mut egui::Ui, glyph: Glyph, tint: egui::Color32) -> bool {
+fn window_button(ui: &mut egui::Ui, glyph: Glyph, name: &str) -> bool {
     let p = pal();
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(28.0, 28.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(WINDOW_BUTTON), Sense::click());
     let hot = anim::ease(ui.ctx(), resp.id, resp.hovered(), anim::HOVER);
+    let close = glyph == Glyph::Close;
     if hot > 0.01 {
-        let fill = if glyph == Glyph::Close {
-            theme::wash(tint, (255.0 * hot) as u8)
-        } else {
-            theme::wash(p.hover_fill(), (255.0 * hot) as u8)
-        };
-        ui.painter().circle_filled(rect.center(), 13.0, fill);
+        let fill = if close { p.danger } else { p.hover_fill() };
+        ui.painter().rect_filled(rect, egui::Rounding::same(theme::R_SM), theme::wash(fill, (255.0 * hot) as u8));
     }
-    let ink = theme::mix(p.text_2, if glyph == Glyph::Close { p.on_danger } else { p.text }, hot);
+    let ink = theme::mix(p.text_2, if close { p.on_danger } else { p.text }, hot);
+    crate::ui::focus(ui, &resp, rect, theme::R_SM);
+    let resp = crate::ui::tip(resp, name, None);
     let c = rect.center();
     let s = 4.2;
     let stroke = Stroke::new(1.4_f32, ink);
@@ -344,12 +351,13 @@ pub fn resize_handles(ctx: &egui::Context) {
         .order(egui::Order::Foreground)
         .fixed_pos(s.min)
         .interactable(true)
+        .sense(Sense::hover())
         .show(ctx, |ui| {
             for (name, rect, dir, cursor) in edges {
                 let r = ui.interact(
                     rect,
                     egui::Id::new(("ncf-resize", name)),
-                    Sense::click_and_drag(),
+                    Sense { click: true, drag: true, focusable: false },
                 );
                 if r.hovered() || r.dragged() {
                     ui.ctx().set_cursor_icon(cursor);

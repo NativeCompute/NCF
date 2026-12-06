@@ -362,8 +362,8 @@ fn a_mac_window_uses_the_native_frame_and_fits_the_screen() {
     assert!(chrome::native_frame(Os::Mac));
     assert!(!chrome::native_frame(Os::Linux) && !chrome::native_frame(Os::Windows));
     assert_eq!(chrome::title_inset(Os::Mac, false), chrome::TRAFFIC_LIGHTS);
-    assert_eq!(chrome::title_inset(Os::Mac, true), 2.0, "in full screen the traffic lights are hidden");
-    assert_eq!(chrome::title_inset(Os::Linux, false), 2.0);
+    assert_eq!(chrome::title_inset(Os::Mac, true), crate::tokens::LAYOUT_TITLEBAR_PAD, "in full screen the traffic lights are hidden");
+    assert_eq!(chrome::title_inset(Os::Linux, false), crate::tokens::LAYOUT_TITLEBAR_PAD);
     let want = Vec2::new(1320.0, 900.0);
     let air = chrome::fit(want, Some(Vec2::new(1440.0, 900.0)), Os::Mac);
     assert!(air.y <= 760.0 && air.x == 1320.0, "{air:?}");
@@ -1557,4 +1557,254 @@ fn tags_segments_and_toasts_paint_no_status_dots() {
         }
     }
     theme::set_palette(true);
+}
+
+// shell here---
+
+struct ShellProbe {
+    parts: crate::app::Parts,
+    ran: Vec<String>,
+}
+
+impl crate::app::NcfApp for ShellProbe {
+    fn ui(&mut self, _ui: &mut egui::Ui, _shell: &mut crate::app::Shell) {}
+    fn parts(&self, _shell: &crate::app::Shell) -> crate::app::Parts {
+        self.parts
+    }
+    fn sidebar(&mut self, ui: &mut egui::Ui, _shell: &mut crate::app::Shell) {
+        ui::side_primary(ui, "New script", Icon::Plus);
+        ui::side_section(ui, "Library");
+        for (k, name) in ["Home", "Scripts", "Starred"].iter().enumerate() {
+            ui::side_link(ui, Icon::File, name, None, k == 0);
+        }
+    }
+    fn palette_items(&mut self, _shell: &crate::app::Shell) -> Vec<ui::PaletteItem> {
+        ["Scenes", "Search the script", "Settle notes", "Cast"].iter().map(|l| ui::PaletteItem::new("Go", l, &format!("go:{l}"))).collect()
+    }
+    fn run(&mut self, action: &str, _shell: &mut crate::app::Shell) {
+        self.ran.push(action.to_string());
+    }
+}
+
+fn shell_probe(parts: crate::app::Parts) -> (crate::app::Shell, ShellProbe) {
+    let info = crate::AppInfo { name: "Field Notes", id: "net.nativecompute.ncf-shell-test", version: "1.3.0", tagline: "", repo: "", mark: crate::mark::NATIVECOMPUTE, formerly: &[] };
+    let mut shell = crate::app::Shell::new(info);
+    shell.look.check_updates = false;
+    (shell, ShellProbe { parts, ran: Vec::new() })
+}
+
+fn chord(k: Key) -> egui::Event {
+    egui::Event::Key { key: k, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::COMMAND }
+}
+
+#[test]
+fn the_shell_regions_are_the_brief_sizes_and_fill_the_window() {
+    use crate::app::{regions, Parts};
+    let screen = |w: f32, h: f32| egui::Rect::from_min_size(pos2(0.0, 0.0), egui::vec2(w, h));
+    let r = regions(screen(1320.0, 900.0), Parts::ALL);
+    assert_eq!(r.title.height(), 52.0);
+    assert_eq!(r.sidebar.unwrap().width(), 232.0);
+    assert_eq!(r.inspector.unwrap().width(), 300.0);
+    assert_eq!(r.status.unwrap().height(), 38.0);
+    assert_eq!(r.toolbar.unwrap().height(), crate::app::TOOLBAR_H);
+    assert_eq!(r.stage.width(), 1320.0 - 232.0 - 300.0);
+    let narrow = regions(screen(1000.0, 700.0), Parts::ALL);
+    assert!(narrow.inspector.is_none());
+    assert_eq!(narrow.stage.width(), 1000.0 - 232.0);
+    assert!(regions(screen(1080.0, 700.0), Parts::ALL).inspector.is_some());
+    let bare = regions(screen(1320.0, 900.0), Parts::default());
+    assert!(bare.sidebar.is_none() && bare.toolbar.is_none() && bare.inspector.is_none() && bare.status.is_none());
+    assert_eq!(bare.stage, egui::Rect::from_min_max(pos2(0.0, 52.0), pos2(1320.0, 900.0)));
+    for (w, h) in [(880.0, 580.0), (1000.0, 700.0), (1320.0, 900.0)] {
+        let r = regions(screen(w, h), Parts::ALL);
+        let all: Vec<egui::Rect> = [Some(r.title), r.sidebar, r.toolbar, Some(r.stage), r.inspector, r.status].into_iter().flatten().collect();
+        let mut area = 0.0;
+        for (i, a) in all.iter().enumerate() {
+            assert!(a.width() > 0.0 && a.height() > 0.0, "{w}x{h}: an empty region");
+            assert!(screen(w, h).contains_rect(*a));
+            area += a.area();
+            for b in &all[i + 1..] {
+                assert!(a.intersect(*b).area() <= 0.0, "{w}x{h}: {a:?} overlaps {b:?}");
+            }
+        }
+        assert_eq!(area, w * h, "{w}x{h}: the regions leave a gap");
+    }
+}
+
+#[test]
+fn the_palette_ranks_prefixes_first_and_needs_every_word() {
+    let items: Vec<ui::PaletteItem> = [("Go", "Open the cast list"), ("Go", "Cast"), ("Edit", "Recast scene"), ("Go", "Scene cards"), ("App", "Open settings")].iter().map(|(g, l)| ui::PaletteItem::new(g, l, l)).collect();
+    assert_eq!(ui::palette_filter(&items, ""), vec![0, 1, 2, 3, 4]);
+    assert_eq!(ui::palette_filter(&items, "cast"), vec![1, 0, 2]);
+    assert_eq!(ui::palette_filter(&items, "CAST"), vec![1, 0, 2]);
+    assert_eq!(ui::palette_filter(&items, "scene cast"), vec![2]);
+    assert_eq!(ui::palette_filter(&items, "open"), vec![0, 4]);
+    assert_eq!(ui::palette_filter(&items, "go scene"), vec![3]);
+    assert!(ui::palette_filter(&items, "zebra").is_empty());
+}
+
+#[test]
+fn the_palette_opens_on_the_chord_filters_and_runs_through_run() {
+    let _g = lock();
+    let (mut shell, mut app) = shell_probe(crate::app::Parts::ALL);
+    let mut h = Harness::new(1320.0, 900.0);
+    h.frames(2, |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    h.run_with(vec![chord(Key::K)], |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    h.frames(2, |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    assert!(shell.palette_open());
+    h.run_with(vec![chord(Key::K)], |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    assert!(!shell.palette_open());
+    h.run_with(vec![chord(Key::K)], |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    h.frames(2, |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    h.type_text("s", |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    h.frames(2, |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    for k in [Key::ArrowDown, Key::ArrowDown, Key::Enter] {
+        h.run_with(vec![key(k)], |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+        h.run(|ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    }
+    assert_eq!(app.ran, vec!["go:Settle notes".to_string()]);
+    assert!(!shell.palette_open());
+    h.run_with(vec![chord(Key::K)], |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    h.frames(2, |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    h.run_with(vec![key(Key::Escape)], |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    h.run(|ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    assert!(!shell.palette_open());
+    assert_eq!(app.ran.len(), 1);
+    shell.ask("Delete Crossfire?", "It goes to the bin.", "Delete", true, "delete");
+    h.run(|ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    h.run_with(vec![chord(Key::K)], |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    h.run(|ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    assert!(!shell.palette_open());
+}
+
+#[test]
+fn ncf_palette_items_run_settings_and_the_cast() {
+    let _g = lock();
+    let (mut shell, _app) = shell_probe(crate::app::Parts::default());
+    let h = Harness::new(1320.0, 900.0);
+    let items = crate::app::ncf_items(&shell);
+    assert!(items.iter().all(|i| i.group == "App" && i.action.starts_with("ncf-")));
+    assert!(!items.iter().any(|i| i.action == "ncf-check-updates"), "no repo, so no update check");
+    assert!(crate::app::run_ncf(&h.ctx, &mut shell, "ncf-settings"));
+    assert!(shell.settings_open());
+    theme::set_palette(true);
+    assert!(crate::app::run_ncf(&h.ctx, &mut shell, "ncf-cast"));
+    assert_eq!(shell.look.appearance, crate::settings::Appearance::Light);
+    assert!(!crate::app::run_ncf(&h.ctx, &mut shell, "go:Cast"));
+    theme::set_palette(true);
+}
+
+#[test]
+fn the_sidebar_footer_holds_settings_and_no_account_row_when_signed_out() {
+    let _g = lock();
+    let (mut shell, mut app) = shell_probe(crate::app::Parts::ALL);
+    let mut h = Harness::new(1320.0, 900.0);
+    h.frames(2, |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    let shapes = shapes_of(&mut h, Vec::new(), |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    let foot_top = 900.0 - tokens::LAYOUT_SIDE_PAD_Y - crate::app::sidebar_foot_h(false);
+    let foot: Vec<String> = shapes
+        .iter()
+        .filter_map(|s| match s {
+            egui::epaint::Shape::Text(t) if t.pos.y > foot_top && t.pos.x < tokens::LAYOUT_SIDE_W => Some(t.galley.text().to_string()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(foot, vec!["Settings".to_string()]);
+    let at = pos2(tokens::LAYOUT_SIDE_W * 0.5, 900.0 - tokens::LAYOUT_SIDE_PAD_Y - ui::SIDE_ROW_H * 0.5);
+    h.click(at, |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    assert!(shell.settings_open());
+}
+
+#[test]
+fn tab_reaches_the_search_trigger_and_every_sidebar_link_with_a_ring() {
+    let _g = lock();
+    let (mut shell, mut app) = shell_probe(crate::app::Parts::ALL);
+    let mut h = Harness::new(1320.0, 900.0);
+    h.frames(2, |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+    let mut seen: Vec<egui::Rect> = Vec::new();
+    for _ in 0..16 {
+        h.run_with(vec![key(Key::Tab)], |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+        let shapes = shapes_of(&mut h, Vec::new(), |ctx| crate::app::frame(ctx, &mut app, &mut shell));
+        let Some(rect) = h.ctx.memory(|m| m.focused()).and_then(|id| h.ctx.read_response(id)).map(|r| r.rect) else {
+            continue;
+        };
+        let ring = shapes.iter().any(|s| matches!(s, egui::epaint::Shape::Rect(r) if r.stroke.color == pal().focus && r.rect.contains_rect(rect)));
+        assert!(ring, "no ring around {rect:?}");
+        seen.push(rect);
+    }
+    let in_title = seen.iter().filter(|r| r.bottom() <= 52.0 && r.center().x > 500.0 && r.center().x < 820.0).count();
+    let in_side = seen.iter().filter(|r| r.top() >= 52.0 && r.right() <= tokens::LAYOUT_SIDE_W).count();
+    let settings = seen.iter().any(|r| r.right() <= tokens::LAYOUT_SIDE_W && r.bottom() > 900.0 - tokens::LAYOUT_SIDE_PAD_Y - ui::SIDE_ROW_H - 1.0);
+    assert!(in_title >= 1, "the search trigger was not reached: {seen:?}");
+    assert!(in_side >= 5, "only {in_side} sidebar stops: {seen:?}");
+    assert!(settings, "the Settings link was not reached");
+}
+
+#[test]
+fn the_shell_colour_pairs_read_in_both_casts() {
+    let _g = lock();
+    for dark in [true, false] {
+        theme::set_palette(dark);
+        let p = pal();
+        let cast = if dark { "dark" } else { "light" };
+        let picked = theme::over_ground(p.signal_soft, p.menu_bg);
+        for (name, ink, ground) in [
+            ("palette pick", p.signal_hi, picked),
+            ("palette row", p.text, p.menu_bg),
+            ("status text", p.text_2, p.toolbar_bg),
+            ("nav text", p.text_2, p.side_bg),
+            ("nav on", p.text, theme::over_ground(p.nav_on, p.side_bg)),
+            ("crumb", p.text_3, p.titlebar),
+            ("title", p.text, p.titlebar),
+        ] {
+            let c = contrast32(ink, ground);
+            assert!(c >= 4.5, "{cast}: {name} reads at {c:.2}");
+        }
+    }
+    theme::set_palette(true);
+}
+
+#[test]
+fn the_updater_marks_steps_with_icons_and_paints_no_dots() {
+    use crate::updater::work::{Event, Step};
+    use crate::updater::{Install, Plan};
+    let _g = lock();
+    let plan = Plan {
+        name: "Field Notes".into(),
+        slug: "field-notes".into(),
+        repo: "NativeCompute/field-notes".into(),
+        version: "1.4.0".into(),
+        source: "file:///nowhere".into(),
+        install: Install::LinuxLocal { bin: std::path::PathBuf::from("/nowhere/field-notes") },
+        data: std::env::temp_dir().join(format!("ncf-updater-dots-{}", std::process::id())),
+        parent: 0,
+        headless: false,
+        reopen: false,
+    };
+    let info = crate::AppInfo { name: "Field Notes", id: "net.nativecompute.fieldnotes", version: "1.3.0", tagline: "", repo: "NativeCompute/field-notes", mark: crate::mark::AppMark::drawn("Field Notes", &[]), formerly: &[] };
+    for dark in [true, false] {
+        theme::set_palette(dark);
+        let mut h = Harness::new(540.0, 340.0);
+        theme::apply(&h.ctx);
+        let mut window = crate::updater::window::Updater::new(info, plan.clone(), None, std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)));
+        let check = |window: &mut crate::updater::window::Updater, h: &mut Harness| {
+            let shapes = shapes_of(h, Vec::new(), |ctx| window.ui(ctx));
+            for s in &shapes {
+                if let egui::epaint::Shape::Circle(c) = s {
+                    let d = c.radius * 2.0;
+                    assert!(!(2.5..=8.0).contains(&d), "a {d}px dot at {:?}", c.center);
+                }
+            }
+        };
+        for step in [Step::Download, Step::Reopen] {
+            window.state.apply(Event::Step(step));
+            h.frames(2, |ctx| window.ui(ctx));
+            check(&mut window, &mut h);
+        }
+        window.state.apply(Event::Failed("the download is damaged".into()));
+        h.frames(2, |ctx| window.ui(ctx));
+        check(&mut window, &mut h);
+    }
+    theme::set_palette(true);
+    let _ = std::fs::remove_dir_all(&plan.data);
 }

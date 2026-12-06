@@ -93,6 +93,14 @@ impl NcfApp for App {
     fn write_settings(&self) -> String { … }
     fn answer(&mut self, action: &str, text: Option<String>, shell: &mut Shell) { … }
     fn about(&mut self, ui: &mut egui::Ui, shell: &mut Shell) { … }
+    fn parts(&self, shell: &Shell) -> Parts { … }
+    fn crumb(&self) -> Option<String> { … }
+    fn sidebar(&mut self, ui: &mut egui::Ui, shell: &mut Shell) { … }
+    fn toolbar(&mut self, left: &mut egui::Ui, right: &mut egui::Ui, shell: &mut Shell) { … }
+    fn inspector(&mut self, ui: &mut egui::Ui, shell: &mut Shell) { … }
+    fn status_bar(&mut self, left: &mut egui::Ui, right: &mut egui::Ui, shell: &mut Shell) { … }
+    fn palette_items(&mut self, shell: &Shell) -> Vec<ui::PaletteItem> { … }
+    fn run(&mut self, action: &str, shell: &mut Shell) { … }
 }
 ```
 
@@ -100,7 +108,7 @@ Only `ui` is required.
 
 | Method | Called | Do |
 |---|---|---|
-| `ui` | Every frame | Draw the app. |
+| `ui` | Every frame | Draw the stage: the space the shell leaves. It has no padding; pad pages with `tokens::LAYOUT_HOME_PAD`. |
 | `title_extras` | Every frame, inside the title bar | Up to three icon buttons for global actions. |
 | `settings_tabs` | When Settings is open | Your tabs. They sit between Appearance and About. |
 | `settings_ui` | When one of your tabs is showing | Draw it with `ui::section`, `ui::toggle_row`, `ui::separator`. Call `shell.save_settings()` after a change. |
@@ -108,6 +116,14 @@ Only `ui` is required.
 | `write_settings` | When settings are saved | Return `key = value` lines. NCF writes its own lines first. |
 | `answer` | When a person answers `shell.ask` | Match on the action string you gave. |
 | `about` | In Settings → About | Extra lines about the app. NCF already shows the version, tagline, update status and the NativeCompute link. |
+| `parts` | Every frame | Which regions to show: `Parts { sidebar, toolbar, inspector, status }`. Default: none, just the stage. |
+| `crumb` | Every frame | Text after the app name in the title bar, such as the open document. |
+| `sidebar` | When `parts.sidebar` | The top of the sidebar: `ui::side_primary`, then `ui::side_section` and `ui::side_link`. NCF draws the Settings link and account row below it. |
+| `toolbar` | When `parts.toolbar` | Left group (a view switch) and right group (actions, one primary). |
+| `inspector` | When `parts.inspector` and the window is 1080 or wider | The right panel. Check `shell.inspector_shown()` to move its content when it hides. |
+| `status_bar` | When `parts.status` | Left and right groups of `ui::stat` and `ui::status_text`. Say the save state in words. |
+| `palette_items` | While the palette is open | Commands for Ctrl/Cmd+K. NCF adds its own under "App". |
+| `run` | When someone picks a palette item | Defaults to `answer(action, None, shell)`, so one action switch can serve both. |
 
 ### `Shell`
 
@@ -120,6 +136,8 @@ What the app can ask NCF for:
 | `shell.ask(title, body, yes, danger, action)` | A confirmation. The answer arrives in `NcfApp::answer` with `action`. |
 | `shell.deck.prompt(title, body, hint, seed, yes, action)` | A confirmation with a text field. The text arrives in `answer` as `Some(text)`. |
 | `shell.open_settings(tab)`, `shell.settings_open()` | Open Settings at a tab, or check whether it is open. |
+| `shell.open_palette()`, `shell.open_palette_with(query)`, `shell.palette_open()` | Open the command palette, optionally with text already typed, or check whether it is open. |
+| `shell.inspector_shown()` | Whether the inspector is on screen this frame. |
 | `shell.set_light(bool)` | Change cast. |
 | `shell.save_settings()` | Write settings at the end of this frame. |
 | `shell.open_url(url)` | Open a link in the browser. |

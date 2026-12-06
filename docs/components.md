@@ -281,23 +281,66 @@ Outside `ncf::app`, an app can own a `Deck<A>` directly and call `deck.show(ctx)
 
 ---
 
-## Window chrome
+## Window shell
 
-Supplied by `ncf::app::run`. You do not call these unless you build your own shell.
+`ncf::app::run` draws the whole window. The app fills the regions it asks for through optional `NcfApp` methods; an app that adds none gets the title bar and one stage below it.
+
+```rust
+impl NcfApp for App {
+    fn parts(&self, shell: &Shell) -> Parts { Parts::ALL }
+    fn crumb(&self) -> Option<String> { Some(self.script.title.clone()) }
+    fn sidebar(&mut self, ui: &mut egui::Ui, shell: &mut Shell) { … }
+    fn toolbar(&mut self, left: &mut egui::Ui, right: &mut egui::Ui, shell: &mut Shell) { … }
+    fn ui(&mut self, ui: &mut egui::Ui, shell: &mut Shell) { … }
+    fn inspector(&mut self, ui: &mut egui::Ui, shell: &mut Shell) { … }
+    fn status_bar(&mut self, left: &mut egui::Ui, right: &mut egui::Ui, shell: &mut Shell) { … }
+    fn palette_items(&mut self, shell: &Shell) -> Vec<ui::PaletteItem> { … }
+    fn run(&mut self, action: &str, shell: &mut Shell) { … }
+}
+```
+
+`Parts { sidebar, toolbar, inspector, status }` is read once a frame, so a screen turns its toolbar or inspector on and off by returning different parts.
+
+| Region | Size | Fill | Hairline | Filled by |
+|---|---|---|---|---|
+| Title bar | 52 tall, 14 at the sides | `titlebar` | below | NCF: mark, name, crumb, search trigger, `title_extras`, window buttons |
+| Sidebar | 232 wide, padding 14 / 12, full height below the title | `side_bg` | right | `sidebar`; NCF adds the footer |
+| Toolbar | `TOOLBAR_H` (52): a 32 control plus 10 above and below, 16 at the sides | `toolbar_bg` | below | `toolbar`: left group, right group, 8 apart |
+| Stage | the rest | `stage` | none | `ui`, with no padding: pad pages with `LAYOUT_HOME_PAD` |
+| Inspector | 300 wide, padding 14, 14 between items | `side_bg` | left | `inspector` |
+| Status bar | 38 tall, 16 at the sides, 18 between items | `toolbar_bg` | above | `status_bar` |
+
+- **The inspector hides below 1080 wide.** `shell.inspector_shown()` says whether it is showing this frame, so the app can move its content into the stage.
+- **The sidebar footer** belongs to NCF: a hairline, a Settings link (Ctrl/Cmd+,) and, when the `cloud` feature is on and someone is signed in, an account row with their initials, name and plan. Clicking it opens Settings on Account. Signed out, there is no row. When the links don't fit, the top part scrolls and the footer stays.
+- **Without a sidebar** the settings gear sits in the title bar.
+- Every region is a child `Ui` clipped to its rect, so nothing spills into the next one.
 
 | Part | Rust |
 |---|---|
-| Backdrop and wallpaper | `chrome::backdrop(ctx, pal().void)`, `theme::wallpaper(painter, rect, radius)` |
-| Title bar with the app mark, name, extras and window buttons | `chrome::title_bar(ui, ctx, &info, \|ui\| …)` |
-| Resize grips for the undecorated window | `chrome::resize_handles(ctx)` |
+| The screen's main action, full width at the top of the sidebar | `ui::side_primary(ui, label, icon)` |
+| Nav link and group label | `ui::side_link(ui, icon, label, count, on)`, `ui::side_section(ui, label)` |
+| Status text, 12.5 `text_2` | `ui::status_text(ui, text)`, figures with `ui::stat(ui, "117", "words")` |
+| The regions for a window size | `app::regions(screen, parts)` |
+| Title bar with the mark, name, crumb and window buttons | `chrome::title_bar_with(ui, ctx, &info, crumb, centre, extras)` |
+| Backdrop, outline and resize grips | `chrome::backdrop`, `chrome::window_outline`, `chrome::resize_handles` |
 | Splash card | `splash::Splash::new(info).show(ctx)`; `set_status(update_status)` adds the update line; `set_offer(offer)` turns it into the update prompt, and `take_choice()` returns *Update now*, *Download*, *Not now* or *Skip this version* |
 | Update prompt without a splash | `splash::prompt(ctx, &info, &offer)`: the same card over a scrim; keys don't reach the app until it is answered |
-| Maker line ("LEDGER BY" + the NativeCompute logo, links to nativecompute.net) | `ui::maker_line(ui, rect, centred, "Ledger")` |
+| Maker line ("LEDGER BY" + the NativeCompute logo) | `ui::maker_line(ui, rect, centred, "Ledger")` |
 | NativeCompute logo, tinted | `ui::logo(ui, height, tint)`, clickable: `ui::logo_link(ui, height, tint)` |
 
-On the web the same jobs are done by `.site-header` (`data-header` hides it on scroll down), `.nav`, `.mobile-nav`, `.site-footer` and `.maker`.
+**Window buttons** (Windows and Linux) are 32 square at `R_SM` with a hover fill; Close turns `danger` with white. Each has a tooltip. On the Mac the native traffic lights stay.
 
----
+### Command palette
+
+Ctrl/Cmd+K, or the search trigger in the title bar, opens it. It does not open while a confirmation or the update prompt is up.
+
+- **Items:** the app's `palette_items`, then NCF's own under "App": Open settings, Switch to light/dark, Check for updates (when the app has a repo) and About. `ui::PaletteItem::new(group, label, action).chord(Some(shortcut))` shows the shortcut as a keycap.
+- **Matching:** every word you type must appear in the group or the label, in any case. Labels that start with what you typed come first, then labels where every word starts a word, then the rest; ties keep the app's order. `ui::palette_filter(&items, query)` is the same ranking as a list of indices.
+- **Keys:** ↑ and ↓ move and wrap, Enter runs, Esc or a click on the scrim closes, Tab stays in the box. Hovering selects and a click runs.
+- **Running:** actions starting `ncf-` are NCF's. Anything else goes to `NcfApp::run`, which calls `answer(action, None, shell)` unless you override it.
+- **Look:** 620 wide (less on a narrow window), 18% down the window, `menu_bg` at `R_XL` with the lift shadow; 42-tall rows with the group in a 70 column; the pick is `signal_soft` with `signal_hi` text; hints for Move, Open and Close at the foot.
+
+On the web the same jobs are done by `.site-header` (`data-header` hides it on scroll down), `.nav`, `.mobile-nav`, `.site-footer` and `.maker`.
 
 ## Icons
 

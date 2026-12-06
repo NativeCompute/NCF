@@ -8,6 +8,8 @@ use web_time::Instant;
 
 use super::work::{self, Event, State, Step, STEPS};
 use super::Plan;
+
+const MARKER: f32 = 16.0;
 use crate::settings::Look;
 use crate::theme::{self, pal};
 use crate::{anim, chrome, ui, AppInfo};
@@ -183,10 +185,10 @@ impl Updater {
             let done = matches!(self.state.outcome, Some(Ok(())));
             let current = self.state.step.map(|s| s.index());
             let row_top = track_y + BAR_H + 16.0;
-            let t = ui.input(|i| i.time) as f32;
+            let t = ui.input(|i| i.time);
             for (k, step) in STEPS.iter().enumerate() {
                 let y = row_top + k as f32 * 20.0;
-                let marker = Rect::from_center_size(Pos2::new(left + 4.0, y), Vec2::splat(7.0));
+                let marker = Rect::from_center_size(Pos2::new(left + 6.0, y), Vec2::splat(MARKER));
                 let (state, colour) = match current {
                     _ if done => (2, p.text_3),
                     Some(c) if k < c => (2, p.text_3),
@@ -194,24 +196,14 @@ impl Updater {
                     Some(c) if k == c => (1, p.text),
                     _ => (0, p.text_3),
                 };
-                let dot = marker.center();
                 match state {
-                    2 => {
-                        painter.circle_filled(dot, 4.0, p.text_3);
-                    }
-                    3 => {
-                        painter.circle_filled(dot, 4.0, p.danger);
-                    }
-                    1 => {
-                        let pulse = if anim::enabled() { 0.55 + 0.45 * (t * 4.0).sin().abs() } else { 1.0 };
-                        painter.circle_filled(dot, 4.5, theme::wash(p.signal, (255.0 * pulse) as u8));
-                    }
-                    _ => {
-                        painter.circle_stroke(dot, 3.5, Stroke::new(1.0_f32, p.line_strong));
-                    }
+                    2 => crate::icons::draw(&painter, marker, crate::icons::Icon::Check, p.text_3),
+                    3 => crate::icons::draw(&painter, marker, crate::icons::Icon::Warning, if p.dark { p.danger_hi } else { p.danger }),
+                    1 => ui::busy_spinner(&painter, marker.center(), if anim::enabled() { t } else { 0.0 }, p.line_strong, p.signal),
+                    _ => {}
                 }
                 let label = if *step == Step::Reopen && !self.plan.reopen { "Finishing".to_string() } else { step.label(&self.plan) };
-                theme::tracked_text(&painter, Pos2::new(left + 18.0, y), &label, theme::font_hud(theme::T_MICRO + 0.5), colour, 0.8);
+                theme::tracked_text(&painter, Pos2::new(left + 22.0, y), &label, theme::font_hud(theme::T_MICRO + 0.5), colour, 0.8);
                 if state == 1 && *step == Step::Download && self.state.progress > 0.0 {
                     let pct = format!("{:.0}%", self.state.progress * 100.0);
                     let font = theme::font_hud(theme::T_MICRO + 0.5);
