@@ -2,6 +2,51 @@
 
 NCF follows [semantic versioning](https://semver.org). Apps pin a tag, so nothing here reaches an app until it moves to that tag.
 
+## 0.5.1-mesh.1 (unreleased, `ncf-mesh` branch only)
+
+The Mesh & Grain look, built on the `ncf-mesh` branch from v0.5.1. This branch is never merged into `main`; apps that want it pin a `v0.5.1-mesh.N` tag. The reference is in `docs/reference/`.
+
+### Tokens
+
+- **Monochrome controls.** `signal` is ink: #09090B in the light cast and #FAFAFA in the dark cast. `ink` is the text that sits on it, so it is light in the light cast. `signal_hi`, the accent as text, is plain `text`. The focus ring is violet (#6E56FF light, #9D8CFF dark).
+- **Zinc grounds.** `void` #F4F4F5 / #09090B, `deep` and `panel` #FFFFFF / #111113, `panel_2` #FFFFFF / #18181B, hairlines `line` #E4E4E7 / #232327 and `line_strong` #D4D4D8 / #34343A.
+- **A flat window ground.** Every wallpaper wash and the dark-cast glow are clear, and both ends of the base gradient are `void`.
+- **New colour roles:**
+  - surfaces and chrome: `hover`, `nav_on`, `nav_on_text`, `seg_on`, `menu_bg`, `field`, `titlebar`, `side_bg`, `toolbar_bg`, `stage`, `lane_bg`, `win_line`;
+  - controls: `switch_off`, `control_line`;
+  - overlays: `tooltip`, `tooltip_text`, `toast_bg`, `toast_text`, `toast_ok`, `scrim`;
+  - status: `danger_soft`, `ok_text`, `ok_soft`, `info_soft`, `info_text`;
+  - document: `paper`, `paper_text`, `paper_text_2`.
+- **New colour lists:** `tag_soft` and `tag_text` (three hues), `avatars` (four, the same in both casts), and `mesh` (`m0`–`m4`: a deep base under coral, violet, blue and pink).
+- **Shadows per cast.** `[shadow.light]` and `[shadow.dark]` hold one or two layers each, written `x y blur spread #colour`, for `rest`, `float`, `lift`, `win`, `btn`, `seg` and `page`. Rust gets `Colors::shadows`; CSS gets `--shadow-*` per cast. `SHADOW_REST`, `SHADOW_FLOAT` and `SHADOW_LIFT` are gone; use `theme::shadow_set` or `pal().shadows`.
+- **Radii:** `xs` 8, `sm` 10, `md` 12, `lg` 18, `xl` 22, plus pill. New `theme::R_XS` and CSS `--r-xs`.
+- **Layout tokens.** A new `[layout]` table (`tokens::LAYOUT_*`, CSS `--l-*`) holds the shell and component sizes from the brief: the title bar 52, the sidebar 232, the inspector 300, the status bar 38, control heights 32/38/46, home padding 28, a grid gap of 18, tile padding 22, and more.
+- **Motion:** `hover` is 150 ms. New: `press` 100, `toast_in` 200, `toast_out` 300, and the loop periods `spin` 800 and `blink` 1100.
+
+### Contrast changes from the reference
+
+Each was moved to the nearest value that passes.
+
+- Dark `danger` #D9404A becomes #D83C46: white on it was 4.39:1 and is now 4.51:1.
+- Light coral lane colour #FF6A3D becomes #E8552A, so the dot reads at 3:1 on `lane_bg`.
+- New `control_line` and `switch_off` (#8D8D91 light, #64646A dark) give field outlines and the switch track 3:1 against their ground. The concept's #D4D4D8 / #34343A measured about 1.5:1. Tile and card hairlines keep the concept's soft `line`.
+- New `toast_ok`: the ok icon on a notice uses the other cast's green, because the notice is inverted. The dark cast's #3DD68C on a white notice measured 1.80:1.
+
+### Palette helpers
+
+- `Pal::selected()` is `(nav_on, nav_on_text)`, a soft fill that no longer inverts. `Pal::hover_fill()` is `hover`.
+- `Pal::tag`, `Pal::scrim` and `Pal::pill` read tokens instead of inline values. New `Pal::tag_pair`, `Pal::avatar` and `Pal::mesh`.
+- `theme::glass` draws a solid `menu_bg` with a `line_strong` edge and the float shadow, with no highlight. `theme::surface` and `surface_frame` draw the 1px `line` border in both casts.
+- `ui::toggle` uses `switch_off` for the off track, and the knob turns to `ink` when on, so it shows on the light track of the dark cast.
+
+### Tests
+
+- The token tests check every text role on every ground, text on soft washes composited over the grounds, white on every avatar, notices and tooltips, the focus ring and control outlines at 3:1, lane colours at 3:1, a flat wallpaper, and the hero text on the mesh base.
+- Tests that pinned the v0.5.1 look now pin Mesh:
+  - coral as the accent becomes ink as the accent;
+  - the warm wallpaper corner becomes a flat ground;
+  - the old hex values in the palette and sign-in page tests become the Mesh values.
+
 ## 0.5.1 (2026-11-19)
 
 ### Window corners

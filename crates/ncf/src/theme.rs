@@ -25,7 +25,7 @@ impl Pal {
     }
 
     pub fn hover_fill(&self) -> Color32 {
-        self.panel_2
+        self.hover
     }
 
     pub fn bright(&self, i: usize) -> Color32 {
@@ -37,33 +37,35 @@ impl Pal {
     }
 
     pub fn selected(&self) -> (Color32, Color32) {
-        (self.text, self.deep)
+        (self.nav_on, self.nav_on_text)
     }
 
     pub fn pill(&self) -> Color32 {
-        if self.dark {
-            css_rgba(255, 255, 255, 20)
-        } else {
-            css_rgba(255, 255, 255, 128)
-        }
+        self.menu_bg
     }
 
     pub fn tag(&self, tone: Option<usize>) -> (Color32, Color32) {
         match tone {
-            None => (self.text_2, if self.dark { css_rgba(255, 255, 255, 18) } else { self.panel_2 }),
-            Some(i) => {
-                let b = self.bright(i);
-                if self.dark {
-                    (lighten(b, 0.45), css_rgba(b.r(), b.g(), b.b(), 46))
-                } else {
-                    (self.colors.groups[i % self.colors.groups.len()], css_rgba(b.r(), b.g(), b.b(), 64))
-                }
-            }
+            None => (self.text_2, self.sunken),
+            Some(i) => self.tag_pair(i),
         }
     }
 
+    pub fn tag_pair(&self, i: usize) -> (Color32, Color32) {
+        let n = self.colors.tag_text.len();
+        (self.colors.tag_text[i % n], self.colors.tag_soft[i % n])
+    }
+
+    pub fn avatar(&self, i: usize) -> Color32 {
+        self.colors.avatars[i % self.colors.avatars.len()]
+    }
+
+    pub fn mesh(&self, i: usize) -> Color32 {
+        self.colors.mesh[i % self.colors.mesh.len()]
+    }
+
     pub fn scrim(&self) -> Color32 {
-        Color32::from_rgba_unmultiplied(0x13, 0x13, 0x18, if self.dark { 150 } else { 96 })
+        self.colors.scrim
     }
 }
 
@@ -148,6 +150,7 @@ pub fn follow(ctx: &egui::Context, a: crate::settings::Appearance) -> bool {
 // metrics here---
 
 pub const RADIUS: f32 = tokens::RADIUS;
+pub const R_XS: f32 = tokens::RADIUS_XS;
 pub const R_SM: f32 = tokens::RADIUS_SM;
 pub const R_MD: f32 = tokens::RADIUS_MD;
 pub const R_LG: f32 = tokens::RADIUS_LG;
@@ -295,31 +298,43 @@ pub enum Lift {
     Lift,
 }
 
+pub fn shadow_set(lift: Lift) -> Option<tokens::Shadow> {
+    let s = pal().shadows;
+    match lift {
+        Lift::Flat => None,
+        Lift::Rest => Some(s.rest),
+        Lift::Float => Some(s.float),
+        Lift::Lift => Some(s.lift),
+    }
+}
+
+pub fn shadow_layer(l: tokens::ShadowLayer) -> egui::epaint::Shadow {
+    egui::epaint::Shadow { offset: Vec2::new(l.x, l.y), blur: l.blur, spread: l.spread, color: l.color }
+}
+
 pub fn shadow_of(lift: Lift) -> egui::epaint::Shadow {
-    let p = pal();
-    let (v, color) = match lift {
-        Lift::Flat => return egui::epaint::Shadow::NONE,
-        Lift::Rest => (tokens::SHADOW_REST, p.shadow_soft),
-        Lift::Float => (tokens::SHADOW_FLOAT, p.shadow_soft),
-        Lift::Lift => (tokens::SHADOW_LIFT, p.shadow),
-    };
-    egui::epaint::Shadow { offset: Vec2::new(v[0], v[1]), blur: v[2], spread: v[3], color }
+    shadow_set(lift).map(|s| shadow_layer(s[0])).unwrap_or(egui::epaint::Shadow::NONE)
+}
+
+pub fn paint_shadow(painter: &egui::Painter, rect: Rect, radius: f32, s: tokens::Shadow) {
+    for l in s {
+        if l.color.a() > 0 {
+            painter.add(shadow_layer(l).as_shape(rect, Rounding::same(radius)));
+        }
+    }
 }
 
 pub fn shadow(painter: &egui::Painter, rect: Rect, radius: f32, lift: Lift) {
-    if lift == Lift::Flat {
-        return;
+    if let Some(s) = shadow_set(lift) {
+        paint_shadow(painter, rect, radius, s);
     }
-    painter.add(shadow_of(lift).as_shape(rect, Rounding::same(radius)));
 }
 
 pub fn surface(painter: &egui::Painter, rect: Rect, radius: f32, lift: Lift) {
     let p = pal();
     shadow(painter, rect, radius, lift);
     painter.rect_filled(rect, Rounding::same(radius), p.deep);
-    if p.dark {
-        painter.rect_stroke(rect.shrink(0.5), Rounding::same(radius), Stroke::new(1.0_f32, p.line));
-    }
+    painter.rect_stroke(rect.shrink(0.5), Rounding::same(radius), Stroke::new(tokens::LINE, p.line));
 }
 
 pub fn tile(painter: &egui::Painter, rect: Rect, radius: f32, i: usize) {
@@ -330,8 +345,7 @@ pub fn glass(painter: &egui::Painter, rect: Rect, radius: f32) {
     let p = pal();
     shadow(painter, rect, radius, Lift::Float);
     painter.rect_filled(rect, Rounding::same(radius), p.glass);
-    painter.rect_stroke(rect.shrink(0.5), Rounding::same(radius), Stroke::new(1.0_f32, p.glass_line));
-    glass_highlight(painter, rect, radius);
+    painter.rect_stroke(rect.shrink(0.5), Rounding::same(radius), Stroke::new(tokens::LINE, p.glass_line));
 }
 
 pub fn glass_highlight(painter: &egui::Painter, rect: Rect, radius: f32) {
@@ -358,7 +372,7 @@ pub fn surface_frame(radius: f32, lift: Lift) -> egui::Frame {
     let p = pal();
     egui::Frame::none()
         .fill(p.deep)
-        .stroke(if p.dark { Stroke::new(1.0_f32, p.line) } else { Stroke::NONE })
+        .stroke(Stroke::new(tokens::LINE, p.line))
         .rounding(Rounding::same(radius))
         .shadow(shadow_of(lift))
 }

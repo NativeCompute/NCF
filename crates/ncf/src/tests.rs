@@ -19,18 +19,20 @@ fn both_casts_come_from_the_tokens() {
     let _g = lock();
     let d = theme::palette(true);
     assert!(d.dark);
-    assert_eq!(d.void, egui::Color32::from_rgb(0x0E, 0x0F, 0x13));
-    assert_eq!(d.signal, egui::Color32::from_rgb(0xFF, 0x6A, 0x3D));
-    assert_eq!(d.signal_hi, egui::Color32::from_rgb(0xFF, 0x9A, 0x73));
+    assert_eq!(d.void, egui::Color32::from_rgb(0x09, 0x09, 0x0B));
+    assert_eq!(d.signal, egui::Color32::from_rgb(0xFA, 0xFA, 0xFA));
+    assert_eq!(d.focus, egui::Color32::from_rgb(0x9D, 0x8C, 0xFF));
     let l = theme::palette(false);
     assert!(!l.dark);
-    assert_eq!(l.void, egui::Color32::from_rgb(0xE9, 0xEB, 0xF0));
-    assert_eq!(l.signal, d.signal, "one coral accent in both casts");
-    assert_eq!(l.brights, d.brights, "the tile colours are the same in both casts");
-    assert_eq!(l.brights[0], egui::Color32::from_rgb(0xFF, 0x7A, 0x50));
+    assert_eq!(l.void, egui::Color32::from_rgb(0xF4, 0xF4, 0xF5));
+    assert_eq!(l.signal, l.text, "the accent is ink in the light cast");
+    assert_eq!(d.signal, d.text, "and white in the dark cast");
+    assert_eq!(l.avatars, d.avatars, "avatars are the same in both casts");
+    assert_eq!(l.mesh[1], egui::Color32::from_rgb(0xFF, 0x6A, 0x3D), "coral lives on in the mesh");
+    assert_eq!(l.selected(), (l.nav_on, l.nav_on_text), "selection is a soft fill, not an inversion");
     assert_ne!(l.text, d.text);
     assert_eq!(theme::RADIUS, tokens::RADIUS_SM);
-    assert_eq!([tokens::RADIUS_SM, tokens::RADIUS_MD, tokens::RADIUS_LG, tokens::RADIUS_XL], [12.0, 20.0, 28.0, 32.0]);
+    assert_eq!([tokens::RADIUS_XS, tokens::RADIUS_SM, tokens::RADIUS_MD, tokens::RADIUS_LG, tokens::RADIUS_XL], [8.0, 10.0, 12.0, 18.0, 22.0]);
     assert_eq!(tokens::BRAND_URL, "https://nativecompute.net");
 }
 
@@ -839,7 +841,7 @@ fn contrast32(a: egui::Color32, b: egui::Color32) -> f32 {
 }
 
 #[test]
-fn the_wallpaper_stays_inside_the_window_and_tints_its_corners() {
+fn the_wallpaper_stays_inside_the_window_and_is_flat() {
     let _g = lock();
     for dark in [true, false] {
         theme::set_palette(dark);
@@ -853,11 +855,10 @@ fn the_wallpaper_stays_inside_the_window_and_tints_its_corners() {
         let near = |q: Pos2| mesh.vertices.iter().min_by(|a, b| a.pos.distance(q).total_cmp(&b.pos.distance(q))).unwrap().color;
         let centre = near(rect.center());
         let diff = |a: egui::Color32, b: egui::Color32| (a.r() as i32 - b.r() as i32).abs().max((a.g() as i32 - b.g() as i32).abs()).max((a.b() as i32 - b.b() as i32).abs());
-        let base = theme::mix(p.wall_from, p.wall_to, 0.5);
-        assert!(diff(centre, base) <= 4, "the middle of the window is the plain base gradient");
-        let corner = near(pos2(0.0, 0.0));
-        assert!(diff(corner, p.wall_from) > 6, "the top-left corner carries the warm wash");
-        assert!(corner.r() > corner.b(), "and it is warm");
+        assert!(diff(centre, p.void) <= 1, "the middle of the window is the plain ground");
+        for q in [pos2(0.0, 0.0), pos2(1200.0, 0.0), pos2(0.0, 800.0), pos2(1200.0, 800.0)] {
+            assert!(diff(near(q), p.void) <= 1, "every corner is the plain ground too");
+        }
     }
 }
 

@@ -1,4 +1,26 @@
-use ncf_tokens::{contrast, generate, root, Tokens, CSS_PATH, RUST_PATH, TOKENS_PATH};
+use ncf_tokens::{contrast, generate, root, Rgba, Tokens, CSS_PATH, RUST_PATH, TOKENS_PATH};
+
+const CASTS: [&str; 2] = ["dark", "light"];
+
+const GROUNDS: [&str; 13] =
+    ["void", "deep", "panel", "panel_2", "sunken", "side_bg", "titlebar", "toolbar_bg", "stage", "field", "lane_bg", "menu_bg", "seg_on"];
+
+const WHITE: Rgba = Rgba(255, 255, 255, 255);
+
+fn load() -> Tokens {
+    Tokens::load(&std::fs::read_to_string(root().join(TOKENS_PATH)).unwrap()).unwrap()
+}
+
+fn over(top: Rgba, bottom: Rgba) -> Rgba {
+    let a = top.3 as f64 / 255.0;
+    let m = |t: u8, b: u8| (t as f64 * a + b as f64 * (1.0 - a)).round() as u8;
+    Rgba(m(top.0, bottom.0), m(top.1, bottom.1), m(top.2, bottom.2), 255)
+}
+
+fn need(cast: &str, what: &str, fg: Rgba, bg: Rgba, min: f64) {
+    let r = contrast(fg, bg);
+    assert!(r >= min, "{cast}: {what} is {r:.2}:1, under {min}:1");
+}
 
 #[test]
 fn the_generated_files_match_the_tokens() {
@@ -8,85 +30,127 @@ fn the_generated_files_match_the_tokens() {
 }
 
 #[test]
-fn every_text_colour_reads_on_every_surface() {
-    let t = Tokens::load(&std::fs::read_to_string(root().join(TOKENS_PATH)).unwrap()).unwrap();
-    for cast in ["dark", "light"] {
-        for bg in ["void", "deep", "panel", "panel_2", "sunken"] {
-            let b = t.color(cast, bg).unwrap();
+fn every_text_colour_reads_on_every_ground() {
+    let t = load();
+    for cast in CASTS {
+        let c = |n: &str| t.color(cast, n).unwrap();
+        for bg in GROUNDS {
             for fg in ["text", "text_2", "text_3", "signal_hi"] {
-                let f = t.color(cast, fg).unwrap();
-                let ratio = contrast(f, b);
-                assert!(ratio >= 4.5, "{cast}: {fg} on {bg} is {ratio:.2}:1, under WCAG AA");
+                need(cast, &format!("{fg} on {bg}"), c(fg), over(c(bg), c("void")), 4.5);
             }
         }
-        let ink = t.color(cast, "ink").unwrap();
-        let signal = t.color(cast, "signal").unwrap();
-        assert!(contrast(ink, signal) >= 4.5, "{cast}: text on the primary button");
+        for under in ["side_bg", "deep", "menu_bg"] {
+            for fill in ["nav_on", "hover", "signal_soft"] {
+                let ground = over(c(fill), over(c(under), c("void")));
+                need(cast, &format!("nav_on_text on {fill} over {under}"), c("nav_on_text"), ground, 4.5);
+                need(cast, &format!("text_2 on {fill} over {under}"), c("text_2"), ground, 4.5);
+            }
+        }
+        need(cast, "paper_text on paper", c("paper_text"), c("paper"), 4.5);
+        need(cast, "paper_text_2 on paper", c("paper_text_2"), c("paper"), 4.5);
     }
-}
-
-fn load() -> Tokens {
-    Tokens::load(&std::fs::read_to_string(root().join(TOKENS_PATH)).unwrap()).unwrap()
-}
-
-fn over(top: ncf_tokens::Rgba, bottom: ncf_tokens::Rgba) -> ncf_tokens::Rgba {
-    let a = top.3 as f64 / 255.0;
-    let m = |t: u8, b: u8| (t as f64 * a + b as f64 * (1.0 - a)).round() as u8;
-    ncf_tokens::Rgba(m(top.0, bottom.0), m(top.1, bottom.1), m(top.2, bottom.2), 255)
 }
 
 #[test]
 fn text_on_fills_reads_in_both_casts() {
     let t = load();
-    for cast in ["dark", "light"] {
+    for cast in CASTS {
         let c = |n: &str| t.color(cast, n).unwrap();
         for fill in ["signal", "signal_deep"] {
-            let r = contrast(c("ink"), c(fill));
-            assert!(r >= 4.5, "{cast}: ink on {fill} is {r:.2}:1");
+            need(cast, &format!("ink on {fill}"), c("ink"), c(fill), 4.5);
         }
-        let r = contrast(c("on_danger"), c("danger"));
-        assert!(r >= 4.5, "{cast}: on_danger on danger is {r:.2}:1");
+        need(cast, "on_danger on danger", c("on_danger"), c("danger"), 4.5);
+        need(cast, "toast_text on toast_bg", c("toast_text"), c("toast_bg"), 4.5);
+        need(cast, "tooltip_text on tooltip", c("tooltip_text"), c("tooltip"), 4.5);
+        need(cast, "the ok icon on a notice", c("toast_ok"), c("toast_bg"), 3.0);
         for (i, b) in t.brights(cast).unwrap().into_iter().enumerate() {
-            let r = contrast(c("on_tile"), b);
-            assert!(r >= 4.5, "{cast}: on_tile on bright {i} is {r:.2}:1");
+            need(cast, &format!("on_tile on bright {i}"), c("on_tile"), b, 4.5);
         }
-        for bg in ["void", "deep"] {
-            let r = contrast(c("focus"), c(bg));
-            assert!(r >= 3.0, "{cast}: focus ring on {bg} is {r:.2}:1");
-        }
-        for bg in ["deep", "panel"] {
-            for (i, g) in t.groups(cast).unwrap().into_iter().enumerate() {
-                let r = contrast(g, c(bg));
-                assert!(r >= 4.5, "{cast}: group {i} on {bg} is {r:.2}:1");
-            }
+        for (i, a) in t.list(cast, "avatars").unwrap().into_iter().enumerate() {
+            need(cast, &format!("white initials on avatar {i}"), WHITE, a, 4.5);
         }
     }
 }
 
 #[test]
-fn text_reads_over_glass_and_the_wallpaper() {
+fn text_on_soft_washes_reads_in_both_casts() {
     let t = load();
-    for cast in ["dark", "light"] {
+    for cast in CASTS {
         let c = |n: &str| t.color(cast, n).unwrap();
-        let mut grounds = vec![over(c("glass"), c("void"))];
-        for w in ["wall_a", "wall_b", "wall_c", "glow"] {
-            grounds.push(over(c(w), c("void")));
-            grounds.push(over(c("glass"), over(c(w), c("void"))));
+        let mut pairs = vec![
+            ("ok_text", c("ok_text"), c("ok_soft")),
+            ("info_text", c("info_text"), c("info_soft")),
+            ("danger_hi", c("danger_hi"), c("danger_soft")),
+            ("signal_hi", c("signal_hi"), c("signal_soft")),
+        ];
+        let soft = t.list(cast, "tag_soft").unwrap();
+        for (i, fg) in t.list(cast, "tag_text").unwrap().into_iter().enumerate() {
+            pairs.push(("tag text", fg, soft[i]));
         }
-        for g in grounds {
-            for fg in ["text", "text_2"] {
-                let r = contrast(c(fg), g);
-                assert!(r >= 4.5, "{cast}: {fg} over a wallpaper or glass ground is {r:.2}:1");
+        for under in ["deep", "panel_2", "menu_bg"] {
+            let base = over(c(under), c("void"));
+            for (name, fg, wash) in &pairs {
+                need(cast, &format!("{name} on its wash over {under}"), *fg, over(*wash, base), 4.5);
             }
         }
     }
 }
 
 #[test]
-fn the_accent_is_a_fill_and_signal_hi_is_its_text() {
+fn controls_and_marks_stand_out_from_their_ground() {
     let t = load();
-    let light = |n: &str| t.color("light", n).unwrap();
-    assert!(contrast(light("signal"), light("void")) < 4.5, "coral never reads as text on light paper, which is why signal_hi exists");
-    assert!(contrast(light("signal_hi"), light("void")) >= 4.5);
-    assert_eq!(t.brights("dark").unwrap(), t.brights("light").unwrap(), "the tile colours are the same in both casts");
+    for cast in CASTS {
+        let c = |n: &str| t.color(cast, n).unwrap();
+        for bg in GROUNDS {
+            need(cast, &format!("focus ring on {bg}"), c("focus"), over(c(bg), c("void")), 3.0);
+        }
+        for edge in ["control_line", "switch_off"] {
+            for bg in ["field", "deep", "void", "side_bg", "menu_bg"] {
+                need(cast, &format!("{edge} on {bg}"), c(edge), over(c(bg), c("void")), 3.0);
+            }
+        }
+        for (i, g) in t.groups(cast).unwrap().into_iter().enumerate() {
+            for bg in ["lane_bg", "deep"] {
+                need(cast, &format!("group {i} on {bg}"), g, c(bg), 3.0);
+            }
+        }
+    }
+}
+
+#[test]
+fn the_accent_is_ink_and_reads_as_text() {
+    let t = load();
+    for cast in CASTS {
+        let c = |n: &str| t.color(cast, n).unwrap();
+        assert_eq!(c("signal"), c("text"), "{cast}: the primary fill is the text colour, so controls stay monochrome");
+        assert_eq!(c("signal_hi"), c("text"), "{cast}: accent text is plain text");
+        need(cast, "signal on void", c("signal"), c("void"), 4.5);
+    }
+}
+
+#[test]
+fn the_ground_is_flat_and_the_mesh_is_the_only_colour() {
+    let t = load();
+    for cast in CASTS {
+        let c = |n: &str| t.color(cast, n).unwrap();
+        for w in ["wall_a", "wall_b", "wall_c", "glow"] {
+            assert_eq!(c(w).3, 0, "{cast}: {w} is a clear wash, the window ground is flat");
+        }
+        assert_eq!(c("wall_from"), c("void"), "{cast}: the wallpaper starts at the ground");
+        assert_eq!(c("wall_to"), c("void"), "{cast}: the wallpaper ends at the ground");
+        let base = t.list(cast, "mesh").unwrap()[0];
+        need(cast, "hero text on the mesh base", Rgba(0xfa, 0xfa, 0xfa, 255), base, 4.5);
+    }
+    assert_eq!(t.list("dark", "avatars").unwrap(), t.list("light", "avatars").unwrap(), "avatars are the same in both casts");
+}
+
+#[test]
+fn every_shadow_has_one_or_two_layers_in_both_casts() {
+    let t = load();
+    for cast in CASTS {
+        for k in ncf_tokens::SHADOWS {
+            let l = t.shadow(cast, k).unwrap();
+            assert!(!l.is_empty() && l.len() <= ncf_tokens::SHADOW_LAYERS, "{cast}: shadow {k}");
+        }
+    }
 }

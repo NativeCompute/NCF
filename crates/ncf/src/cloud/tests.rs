@@ -1072,9 +1072,9 @@ fn live_nativecloud_round_trip() {
 }
 
 #[test]
-fn the_sign_in_page_wears_the_bento_tokens() {
+fn the_sign_in_page_wears_the_tokens() {
     let html = crate::cloud::browser::page("Signed in", "You can close this tab <now>.", true);
-    assert!(html.contains("#0e0f13") && html.contains("#e9ebf0"), "both casts");
+    assert!(html.contains("#09090b") && html.contains("#f4f4f5"), "both casts");
     assert!(html.contains("prefers-color-scheme: light"));
     assert!(!html.to_ascii_lowercase().contains("#3b4cff"), "no old signal blue");
     assert!(html.contains("&lt;now&gt;"), "text is escaped");

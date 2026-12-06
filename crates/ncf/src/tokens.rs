@@ -3,6 +3,28 @@
 use eframe::egui::Color32;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ShadowLayer {
+    pub x: f32,
+    pub y: f32,
+    pub blur: f32,
+    pub spread: f32,
+    pub color: Color32,
+}
+
+pub type Shadow = [ShadowLayer; 2];
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Shadows {
+    pub rest: Shadow,
+    pub float: Shadow,
+    pub lift: Shadow,
+    pub win: Shadow,
+    pub btn: Shadow,
+    pub seg: Shadow,
+    pub page: Shadow,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Colors {
     pub void: Color32,
     pub deep: Color32,
@@ -43,12 +65,45 @@ pub struct Colors {
     pub glow: Color32,
     pub wall_from: Color32,
     pub wall_to: Color32,
+    pub hover: Color32,
+    pub nav_on: Color32,
+    pub nav_on_text: Color32,
+    pub seg_on: Color32,
+    pub menu_bg: Color32,
+    pub field: Color32,
+    pub titlebar: Color32,
+    pub side_bg: Color32,
+    pub toolbar_bg: Color32,
+    pub stage: Color32,
+    pub lane_bg: Color32,
+    pub win_line: Color32,
+    pub switch_off: Color32,
+    pub control_line: Color32,
+    pub tooltip: Color32,
+    pub tooltip_text: Color32,
+    pub toast_bg: Color32,
+    pub toast_text: Color32,
+    pub toast_ok: Color32,
+    pub scrim: Color32,
+    pub danger_soft: Color32,
+    pub ok_text: Color32,
+    pub ok_soft: Color32,
+    pub info_soft: Color32,
+    pub info_text: Color32,
+    pub paper: Color32,
+    pub paper_text: Color32,
+    pub paper_text_2: Color32,
     pub groups: [Color32; 6],
     pub brights: [Color32; 6],
+    pub tag_soft: [Color32; 3],
+    pub tag_text: [Color32; 3],
+    pub avatars: [Color32; 4],
+    pub mesh: [Color32; 5],
+    pub shadows: Shadows,
 }
 
 impl Colors {
-    pub fn named(&self) -> [(&'static str, Color32); 39] {
+    pub fn named(&self) -> [(&'static str, Color32); 67] {
         [
             ("void", self.void),
             ("deep", self.deep),
@@ -89,124 +144,272 @@ impl Colors {
             ("glow", self.glow),
             ("wall-from", self.wall_from),
             ("wall-to", self.wall_to),
+            ("hover", self.hover),
+            ("nav-on", self.nav_on),
+            ("nav-on-text", self.nav_on_text),
+            ("seg-on", self.seg_on),
+            ("menu-bg", self.menu_bg),
+            ("field", self.field),
+            ("titlebar", self.titlebar),
+            ("side-bg", self.side_bg),
+            ("toolbar-bg", self.toolbar_bg),
+            ("stage", self.stage),
+            ("lane-bg", self.lane_bg),
+            ("win-line", self.win_line),
+            ("switch-off", self.switch_off),
+            ("control-line", self.control_line),
+            ("tooltip", self.tooltip),
+            ("tooltip-text", self.tooltip_text),
+            ("toast-bg", self.toast_bg),
+            ("toast-text", self.toast_text),
+            ("toast-ok", self.toast_ok),
+            ("scrim", self.scrim),
+            ("danger-soft", self.danger_soft),
+            ("ok-text", self.ok_text),
+            ("ok-soft", self.ok_soft),
+            ("info-soft", self.info_soft),
+            ("info-text", self.info_text),
+            ("paper", self.paper),
+            ("paper-text", self.paper_text),
+            ("paper-text-2", self.paper_text_2),
         ]
     }
 }
 
 pub const DARK: Colors = Colors {
-    void: Color32::from_rgb(14, 15, 19),
-    deep: Color32::from_rgb(26, 27, 33),
-    panel: Color32::from_rgb(26, 27, 33),
-    panel_2: Color32::from_rgb(36, 38, 46),
-    sunken: Color32::from_rgb(14, 15, 19),
-    line: Color32::from_rgb(44, 46, 55),
-    line_strong: Color32::from_rgb(59, 62, 73),
-    text: Color32::from_rgb(243, 243, 246),
-    text_2: Color32::from_rgb(184, 186, 196),
-    text_3: Color32::from_rgb(146, 149, 162),
-    ink: Color32::from_rgb(26, 12, 6),
-    signal: Color32::from_rgb(255, 106, 61),
-    signal_hi: Color32::from_rgb(255, 154, 115),
-    signal_deep: Color32::from_rgb(242, 90, 44),
-    signal_soft: Color32::from_rgba_premultiplied(36, 15, 9, 36),
-    signal_soft_hi: Color32::from_rgba_premultiplied(56, 23, 13, 56),
-    chrome: Color32::from_rgb(214, 215, 222),
-    chrome_hi: Color32::from_rgb(243, 243, 246),
-    chrome_lo: Color32::from_rgb(146, 149, 162),
-    chrome_shade: Color32::from_rgb(146, 149, 162),
-    danger: Color32::from_rgb(255, 107, 120),
-    danger_hi: Color32::from_rgb(255, 154, 165),
-    warn: Color32::from_rgb(255, 203, 92),
-    ok: Color32::from_rgb(91, 227, 160),
-    edge: Color32::from_rgba_premultiplied(15, 15, 15, 15),
+    void: Color32::from_rgb(9, 9, 11),
+    deep: Color32::from_rgb(17, 17, 19),
+    panel: Color32::from_rgb(17, 17, 19),
+    panel_2: Color32::from_rgb(24, 24, 27),
+    sunken: Color32::from_rgb(12, 12, 14),
+    line: Color32::from_rgb(35, 35, 39),
+    line_strong: Color32::from_rgb(52, 52, 58),
+    text: Color32::from_rgb(250, 250, 250),
+    text_2: Color32::from_rgb(161, 161, 170),
+    text_3: Color32::from_rgb(139, 139, 148),
+    ink: Color32::from_rgb(9, 9, 11),
+    signal: Color32::from_rgb(250, 250, 250),
+    signal_hi: Color32::from_rgb(250, 250, 250),
+    signal_deep: Color32::from_rgb(255, 255, 255),
+    signal_soft: Color32::from_rgba_premultiplied(20, 20, 20, 20),
+    signal_soft_hi: Color32::from_rgba_premultiplied(36, 36, 36, 36),
+    chrome: Color32::from_rgb(212, 212, 216),
+    chrome_hi: Color32::from_rgb(250, 250, 250),
+    chrome_lo: Color32::from_rgb(139, 139, 148),
+    chrome_shade: Color32::from_rgb(139, 139, 148),
+    danger: Color32::from_rgb(216, 60, 70),
+    danger_hi: Color32::from_rgb(255, 146, 149),
+    warn: Color32::from_rgb(255, 213, 126),
+    ok: Color32::from_rgb(61, 214, 140),
+    edge: Color32::from_rgba_premultiplied(0, 0, 0, 0),
     guide: Color32::from_rgba_premultiplied(0, 0, 0, 0),
-    focus: Color32::from_rgb(255, 255, 255),
-    on_danger: Color32::from_rgb(19, 19, 24),
-    on_tile: Color32::from_rgb(19, 19, 24),
-    glass: Color32::from_rgba_premultiplied(18, 18, 18, 18),
-    glass_line: Color32::from_rgba_premultiplied(46, 46, 46, 46),
-    shadow: Color32::from_rgba_premultiplied(0, 0, 0, 115),
-    shadow_soft: Color32::from_rgba_premultiplied(0, 0, 0, 89),
-    wall_a: Color32::from_rgb(90, 36, 24),
-    wall_b: Color32::from_rgb(23, 62, 94),
-    wall_c: Color32::from_rgb(51, 37, 107),
+    focus: Color32::from_rgb(157, 140, 255),
+    on_danger: Color32::from_rgb(255, 255, 255),
+    on_tile: Color32::from_rgb(250, 250, 250),
+    glass: Color32::from_rgb(24, 24, 27),
+    glass_line: Color32::from_rgb(52, 52, 58),
+    shadow: Color32::from_rgba_premultiplied(0, 0, 0, 153),
+    shadow_soft: Color32::from_rgba_premultiplied(0, 0, 0, 115),
+    wall_a: Color32::from_rgba_premultiplied(0, 0, 0, 0),
+    wall_b: Color32::from_rgba_premultiplied(0, 0, 0, 0),
+    wall_c: Color32::from_rgba_premultiplied(0, 0, 0, 0),
     glow: Color32::from_rgba_premultiplied(0, 0, 0, 0),
-    wall_from: Color32::from_rgb(23, 17, 15),
-    wall_to: Color32::from_rgb(20, 18, 36),
+    wall_from: Color32::from_rgb(9, 9, 11),
+    wall_to: Color32::from_rgb(9, 9, 11),
+    hover: Color32::from_rgb(12, 12, 14),
+    nav_on: Color32::from_rgba_premultiplied(20, 20, 20, 20),
+    nav_on_text: Color32::from_rgb(255, 255, 255),
+    seg_on: Color32::from_rgb(24, 24, 27),
+    menu_bg: Color32::from_rgb(24, 24, 27),
+    field: Color32::from_rgb(12, 12, 14),
+    titlebar: Color32::from_rgb(9, 9, 11),
+    side_bg: Color32::from_rgb(9, 9, 11),
+    toolbar_bg: Color32::from_rgb(9, 9, 11),
+    stage: Color32::from_rgb(9, 9, 11),
+    lane_bg: Color32::from_rgb(12, 12, 14),
+    win_line: Color32::from_rgb(35, 35, 39),
+    switch_off: Color32::from_rgb(100, 100, 106),
+    control_line: Color32::from_rgb(100, 100, 106),
+    tooltip: Color32::from_rgb(250, 250, 250),
+    tooltip_text: Color32::from_rgb(9, 9, 11),
+    toast_bg: Color32::from_rgb(250, 250, 250),
+    toast_text: Color32::from_rgb(9, 9, 11),
+    toast_ok: Color32::from_rgb(34, 152, 95),
+    scrim: Color32::from_rgba_premultiplied(0, 0, 0, 140),
+    danger_soft: Color32::from_rgba_premultiplied(37, 12, 12, 41),
+    ok_text: Color32::from_rgb(116, 232, 180),
+    ok_soft: Color32::from_rgba_premultiplied(9, 30, 20, 36),
+    info_soft: Color32::from_rgba_premultiplied(15, 25, 43, 43),
+    info_text: Color32::from_rgb(164, 196, 255),
+    paper: Color32::from_rgb(17, 17, 19),
+    paper_text: Color32::from_rgb(250, 250, 250),
+    paper_text_2: Color32::from_rgb(161, 161, 170),
     groups: [
-        Color32::from_rgb(255, 122, 80),
-        Color32::from_rgb(185, 166, 255),
-        Color32::from_rgb(255, 203, 92),
-        Color32::from_rgb(143, 203, 255),
-        Color32::from_rgb(91, 227, 160),
-        Color32::from_rgb(255, 143, 177),
+        Color32::from_rgb(255, 92, 158),
+        Color32::from_rgb(157, 140, 255),
+        Color32::from_rgb(255, 138, 92),
+        Color32::from_rgb(88, 166, 255),
+        Color32::from_rgb(61, 214, 140),
+        Color32::from_rgb(255, 213, 126),
     ],
     brights: [
-        Color32::from_rgb(255, 122, 80),
-        Color32::from_rgb(185, 166, 255),
-        Color32::from_rgb(255, 203, 92),
-        Color32::from_rgb(143, 203, 255),
-        Color32::from_rgb(91, 227, 160),
-        Color32::from_rgb(255, 143, 177),
+        Color32::from_rgb(39, 36, 61),
+        Color32::from_rgb(53, 44, 26),
+        Color32::from_rgb(53, 32, 30),
+        Color32::from_rgb(29, 40, 59),
+        Color32::from_rgb(23, 45, 36),
+        Color32::from_rgb(53, 24, 37),
     ],
+    tag_soft: [
+        Color32::from_rgba_premultiplied(25, 22, 46, 46),
+        Color32::from_rgba_premultiplied(38, 29, 10, 38),
+        Color32::from_rgba_premultiplied(38, 18, 13, 38),
+    ],
+    tag_text: [
+        Color32::from_rgb(189, 179, 255),
+        Color32::from_rgb(255, 213, 126),
+        Color32::from_rgb(255, 171, 149),
+    ],
+    avatars: [
+        Color32::from_rgb(110, 86, 255),
+        Color32::from_rgb(201, 59, 96),
+        Color32::from_rgb(20, 120, 176),
+        Color32::from_rgb(176, 84, 26),
+    ],
+    mesh: [
+        Color32::from_rgb(20, 11, 38),
+        Color32::from_rgb(255, 95, 61),
+        Color32::from_rgb(178, 60, 255),
+        Color32::from_rgb(47, 107, 255),
+        Color32::from_rgb(255, 61, 139),
+    ],
+    shadows: Shadows {
+        rest: [ShadowLayer { x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 77) }, ShadowLayer { x: 0.0, y: 0.0, blur: 0.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 0) }],
+        float: [ShadowLayer { x: 0.0, y: 12.0, blur: 30.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 115) }, ShadowLayer { x: 0.0, y: 0.0, blur: 0.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 0) }],
+        lift: [ShadowLayer { x: 0.0, y: 24.0, blur: 70.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 153) }, ShadowLayer { x: 0.0, y: 0.0, blur: 0.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 0) }],
+        win: [ShadowLayer { x: 0.0, y: 30.0, blur: 80.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 128) }, ShadowLayer { x: 0.0, y: 0.0, blur: 0.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 0) }],
+        btn: [ShadowLayer { x: 0.0, y: 0.0, blur: 0.0, spread: 1.0, color: Color32::from_rgba_premultiplied(26, 26, 26, 26) }, ShadowLayer { x: 0.0, y: 0.0, blur: 0.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 0) }],
+        seg: [ShadowLayer { x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 102) }, ShadowLayer { x: 0.0, y: 0.0, blur: 0.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 0) }],
+        page: [ShadowLayer { x: 0.0, y: 1.0, blur: 3.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 102) }, ShadowLayer { x: 0.0, y: 0.0, blur: 0.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 0) }],
+    },
 };
 
 pub const LIGHT: Colors = Colors {
-    void: Color32::from_rgb(233, 235, 240),
+    void: Color32::from_rgb(244, 244, 245),
     deep: Color32::from_rgb(255, 255, 255),
     panel: Color32::from_rgb(255, 255, 255),
-    panel_2: Color32::from_rgb(243, 244, 247),
-    sunken: Color32::from_rgb(233, 235, 240),
-    line: Color32::from_rgb(226, 229, 234),
-    line_strong: Color32::from_rgb(205, 210, 218),
-    text: Color32::from_rgb(19, 19, 24),
-    text_2: Color32::from_rgb(69, 73, 86),
-    text_3: Color32::from_rgb(94, 99, 114),
-    ink: Color32::from_rgb(26, 12, 6),
-    signal: Color32::from_rgb(255, 106, 61),
-    signal_hi: Color32::from_rgb(178, 60, 20),
-    signal_deep: Color32::from_rgb(242, 90, 44),
-    signal_soft: Color32::from_rgba_premultiplied(31, 13, 7, 31),
-    signal_soft_hi: Color32::from_rgba_premultiplied(51, 21, 12, 51),
-    chrome: Color32::from_rgb(42, 44, 54),
-    chrome_hi: Color32::from_rgb(19, 19, 24),
-    chrome_lo: Color32::from_rgb(94, 99, 114),
-    chrome_shade: Color32::from_rgb(8, 8, 11),
-    danger: Color32::from_rgb(181, 32, 47),
-    danger_hi: Color32::from_rgb(210, 58, 72),
-    warn: Color32::from_rgb(138, 90, 0),
-    ok: Color32::from_rgb(22, 113, 74),
+    panel_2: Color32::from_rgb(255, 255, 255),
+    sunken: Color32::from_rgb(244, 244, 245),
+    line: Color32::from_rgb(228, 228, 231),
+    line_strong: Color32::from_rgb(212, 212, 216),
+    text: Color32::from_rgb(9, 9, 11),
+    text_2: Color32::from_rgb(82, 82, 91),
+    text_3: Color32::from_rgb(98, 98, 106),
+    ink: Color32::from_rgb(250, 250, 250),
+    signal: Color32::from_rgb(9, 9, 11),
+    signal_hi: Color32::from_rgb(9, 9, 11),
+    signal_deep: Color32::from_rgb(39, 39, 42),
+    signal_soft: Color32::from_rgb(244, 244, 245),
+    signal_soft_hi: Color32::from_rgb(228, 228, 231),
+    chrome: Color32::from_rgb(39, 39, 42),
+    chrome_hi: Color32::from_rgb(9, 9, 11),
+    chrome_lo: Color32::from_rgb(98, 98, 106),
+    chrome_shade: Color32::from_rgb(9, 9, 11),
+    danger: Color32::from_rgb(214, 51, 57),
+    danger_hi: Color32::from_rgb(176, 34, 42),
+    warn: Color32::from_rgb(125, 83, 0),
+    ok: Color32::from_rgb(34, 152, 95),
     edge: Color32::from_rgba_premultiplied(0, 0, 0, 0),
     guide: Color32::from_rgba_premultiplied(0, 0, 0, 0),
-    focus: Color32::from_rgb(19, 19, 24),
+    focus: Color32::from_rgb(110, 86, 255),
     on_danger: Color32::from_rgb(255, 255, 255),
-    on_tile: Color32::from_rgb(19, 19, 24),
-    glass: Color32::from_rgba_premultiplied(87, 87, 87, 87),
-    glass_line: Color32::from_rgba_premultiplied(204, 204, 204, 204),
-    shadow: Color32::from_rgba_premultiplied(2, 2, 3, 31),
-    shadow_soft: Color32::from_rgba_premultiplied(1, 1, 2, 20),
-    wall_a: Color32::from_rgb(255, 196, 175),
-    wall_b: Color32::from_rgb(180, 224, 255),
-    wall_c: Color32::from_rgb(210, 196, 255),
+    on_tile: Color32::from_rgb(9, 9, 11),
+    glass: Color32::from_rgb(255, 255, 255),
+    glass_line: Color32::from_rgb(212, 212, 216),
+    shadow: Color32::from_rgba_premultiplied(4, 5, 9, 56),
+    shadow_soft: Color32::from_rgba_premultiplied(2, 3, 5, 31),
+    wall_a: Color32::from_rgba_premultiplied(0, 0, 0, 0),
+    wall_b: Color32::from_rgba_premultiplied(0, 0, 0, 0),
+    wall_c: Color32::from_rgba_premultiplied(0, 0, 0, 0),
     glow: Color32::from_rgba_premultiplied(0, 0, 0, 0),
-    wall_from: Color32::from_rgb(244, 232, 226),
-    wall_to: Color32::from_rgb(231, 227, 246),
+    wall_from: Color32::from_rgb(244, 244, 245),
+    wall_to: Color32::from_rgb(244, 244, 245),
+    hover: Color32::from_rgb(244, 244, 245),
+    nav_on: Color32::from_rgb(244, 244, 245),
+    nav_on_text: Color32::from_rgb(9, 9, 11),
+    seg_on: Color32::from_rgb(255, 255, 255),
+    menu_bg: Color32::from_rgb(255, 255, 255),
+    field: Color32::from_rgb(255, 255, 255),
+    titlebar: Color32::from_rgb(250, 250, 250),
+    side_bg: Color32::from_rgb(250, 250, 250),
+    toolbar_bg: Color32::from_rgb(255, 255, 255),
+    stage: Color32::from_rgb(255, 255, 255),
+    lane_bg: Color32::from_rgb(244, 244, 245),
+    win_line: Color32::from_rgb(228, 228, 231),
+    switch_off: Color32::from_rgb(141, 141, 145),
+    control_line: Color32::from_rgb(141, 141, 145),
+    tooltip: Color32::from_rgb(9, 9, 11),
+    tooltip_text: Color32::from_rgb(244, 244, 245),
+    toast_bg: Color32::from_rgb(9, 9, 11),
+    toast_text: Color32::from_rgb(244, 244, 245),
+    toast_ok: Color32::from_rgb(61, 214, 140),
+    scrim: Color32::from_rgba_premultiplied(5, 6, 8, 82),
+    danger_soft: Color32::from_rgb(253, 236, 236),
+    ok_text: Color32::from_rgb(26, 113, 72),
+    ok_soft: Color32::from_rgb(227, 245, 236),
+    info_soft: Color32::from_rgb(231, 239, 255),
+    info_text: Color32::from_rgb(33, 72, 184),
+    paper: Color32::from_rgb(255, 255, 255),
+    paper_text: Color32::from_rgb(23, 24, 28),
+    paper_text_2: Color32::from_rgb(90, 96, 108),
     groups: [
-        Color32::from_rgb(178, 60, 20),
-        Color32::from_rgb(106, 79, 208),
-        Color32::from_rgb(138, 90, 0),
-        Color32::from_rgb(31, 106, 165),
-        Color32::from_rgb(22, 113, 74),
-        Color32::from_rgb(181, 32, 94),
+        Color32::from_rgb(255, 61, 139),
+        Color32::from_rgb(110, 86, 255),
+        Color32::from_rgb(232, 85, 42),
+        Color32::from_rgb(20, 120, 176),
+        Color32::from_rgb(26, 113, 72),
+        Color32::from_rgb(125, 83, 0),
     ],
     brights: [
-        Color32::from_rgb(255, 122, 80),
-        Color32::from_rgb(185, 166, 255),
-        Color32::from_rgb(255, 203, 92),
-        Color32::from_rgb(143, 203, 255),
-        Color32::from_rgb(91, 227, 160),
-        Color32::from_rgb(255, 143, 177),
+        Color32::from_rgb(238, 235, 255),
+        Color32::from_rgb(255, 243, 214),
+        Color32::from_rgb(255, 232, 225),
+        Color32::from_rgb(231, 239, 255),
+        Color32::from_rgb(227, 245, 236),
+        Color32::from_rgb(255, 228, 239),
     ],
+    tag_soft: [
+        Color32::from_rgb(238, 235, 255),
+        Color32::from_rgb(255, 243, 214),
+        Color32::from_rgb(255, 232, 225),
+    ],
+    tag_text: [
+        Color32::from_rgb(76, 63, 196),
+        Color32::from_rgb(125, 83, 0),
+        Color32::from_rgb(166, 58, 26),
+    ],
+    avatars: [
+        Color32::from_rgb(110, 86, 255),
+        Color32::from_rgb(201, 59, 96),
+        Color32::from_rgb(20, 120, 176),
+        Color32::from_rgb(176, 84, 26),
+    ],
+    mesh: [
+        Color32::from_rgb(27, 16, 51),
+        Color32::from_rgb(255, 106, 61),
+        Color32::from_rgb(168, 85, 247),
+        Color32::from_rgb(47, 107, 255),
+        Color32::from_rgb(255, 61, 139),
+    ],
+    shadows: Shadows {
+        rest: [ShadowLayer { x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: Color32::from_rgba_premultiplied(1, 1, 2, 13) }, ShadowLayer { x: 0.0, y: 0.0, blur: 0.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 0) }],
+        float: [ShadowLayer { x: 0.0, y: 10.0, blur: 30.0, spread: 0.0, color: Color32::from_rgba_premultiplied(2, 3, 5, 31) }, ShadowLayer { x: 0.0, y: 0.0, blur: 0.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 0) }],
+        lift: [ShadowLayer { x: 0.0, y: 24.0, blur: 70.0, spread: 0.0, color: Color32::from_rgba_premultiplied(4, 5, 9, 56) }, ShadowLayer { x: 0.0, y: 0.0, blur: 0.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 0) }],
+        win: [ShadowLayer { x: 0.0, y: 30.0, blur: 80.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 20) }, ShadowLayer { x: 0.0, y: 0.0, blur: 0.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 0) }],
+        btn: [ShadowLayer { x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 51) }, ShadowLayer { x: 0.0, y: 0.0, blur: 0.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 0) }],
+        seg: [ShadowLayer { x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: Color32::from_rgba_premultiplied(2, 2, 4, 26) }, ShadowLayer { x: 0.0, y: 0.0, blur: 0.0, spread: 1.0, color: Color32::from_rgba_premultiplied(1, 1, 2, 10) }],
+        page: [ShadowLayer { x: 0.0, y: 1.0, blur: 3.0, spread: 0.0, color: Color32::from_rgba_premultiplied(1, 2, 3, 18) }, ShadowLayer { x: 0.0, y: 12.0, blur: 32.0, spread: 0.0, color: Color32::from_rgba_premultiplied(1, 1, 2, 15) }],
+    },
 };
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -243,15 +446,48 @@ pub const SPACE_4: f32 = 16.0;
 pub const SPACE_6: f32 = 24.0;
 pub const SPACE_8: f32 = 32.0;
 
-pub const RADIUS_SM: f32 = 12.0;
-pub const RADIUS_MD: f32 = 20.0;
-pub const RADIUS_LG: f32 = 28.0;
-pub const RADIUS_XL: f32 = 32.0;
+pub const RADIUS_XS: f32 = 8.0;
+pub const RADIUS_SM: f32 = 10.0;
+pub const RADIUS_MD: f32 = 12.0;
+pub const RADIUS_LG: f32 = 18.0;
+pub const RADIUS_XL: f32 = 22.0;
 pub const RADIUS_PILL: f32 = 999.0;
 pub const RADIUS: f32 = RADIUS_SM;
-pub const SHADOW_LIFT: [f32; 4] = [0.0, 16.0, 40.0, 0.0];
-pub const SHADOW_FLOAT: [f32; 4] = [0.0, 10.0, 30.0, 0.0];
-pub const SHADOW_REST: [f32; 4] = [0.0, 1.0, 2.0, 0.0];
+
+pub const LAYOUT_CONTROL_H: f32 = 38.0;
+pub const LAYOUT_CONTROL_LG_H: f32 = 46.0;
+pub const LAYOUT_CONTROL_SM_H: f32 = 32.0;
+pub const LAYOUT_DIALOG_PAD: f32 = 20.0;
+pub const LAYOUT_DIALOG_SM_W: f32 = 420.0;
+pub const LAYOUT_DIALOG_W: f32 = 680.0;
+pub const LAYOUT_FIELD_COL: f32 = 220.0;
+pub const LAYOUT_GRID_GAP: f32 = 18.0;
+pub const LAYOUT_HERO_MIN: f32 = 250.0;
+pub const LAYOUT_HERO_PAD: f32 = 34.0;
+pub const LAYOUT_HOME_PAD: f32 = 28.0;
+pub const LAYOUT_INSPECTOR_HIDE_BELOW: f32 = 1080.0;
+pub const LAYOUT_INSPECTOR_PAD: f32 = 14.0;
+pub const LAYOUT_INSPECTOR_W: f32 = 300.0;
+pub const LAYOUT_LANE_MIN: f32 = 220.0;
+pub const LAYOUT_MENU_ITEM_H: f32 = 34.0;
+pub const LAYOUT_MENU_W: f32 = 230.0;
+pub const LAYOUT_NAV_H: f32 = 38.0;
+pub const LAYOUT_PALETTE_W: f32 = 620.0;
+pub const LAYOUT_ROW_PAD: f32 = 10.0;
+pub const LAYOUT_SEARCH_H: f32 = 34.0;
+pub const LAYOUT_SEARCH_W: f32 = 380.0;
+pub const LAYOUT_SETTINGS_ROW_PAD: f32 = 14.0;
+pub const LAYOUT_SIDE_PAD_X: f32 = 12.0;
+pub const LAYOUT_SIDE_PAD_Y: f32 = 14.0;
+pub const LAYOUT_SIDE_W: f32 = 232.0;
+pub const LAYOUT_STATUS_H: f32 = 38.0;
+pub const LAYOUT_TILE_GAP: f32 = 10.0;
+pub const LAYOUT_TILE_PAD: f32 = 22.0;
+pub const LAYOUT_TITLEBAR_H: f32 = 52.0;
+pub const LAYOUT_TITLEBAR_PAD: f32 = 14.0;
+pub const LAYOUT_TOOLBAR_PAD_X: f32 = 16.0;
+pub const LAYOUT_TOOLBAR_PAD_Y: f32 = 10.0;
+
 pub const WALL_A: [f32; 5] = [0.0, 0.0, 0.55, 0.85, 0.62];
 pub const WALL_B: [f32; 5] = [0.88, 0.06, 0.4, 0.5, 0.6];
 pub const WALL_C: [f32; 5] = [1.0, 1.0, 0.55, 0.8, 0.62];
@@ -263,11 +499,16 @@ pub const GUTTER_NARROW: f32 = 20.0;
 pub const GUTTER_WIDE: f32 = 40.0;
 pub const COLUMNS: usize = 6;
 
-pub const MOTION_FAST: f32 = 0.1;
-pub const MOTION_QUICK: f32 = 0.15;
 pub const MOTION_BASE: f32 = 0.2;
+pub const MOTION_BLINK: f32 = 1.1;
+pub const MOTION_FAST: f32 = 0.1;
+pub const MOTION_HOVER: f32 = 0.15;
+pub const MOTION_PRESS: f32 = 0.1;
+pub const MOTION_QUICK: f32 = 0.15;
 pub const MOTION_SLOW: f32 = 0.3;
-pub const MOTION_HOVER: f32 = 0.24;
+pub const MOTION_SPIN: f32 = 0.8;
+pub const MOTION_TOAST_IN: f32 = 0.2;
+pub const MOTION_TOAST_OUT: f32 = 0.3;
 pub const EASE_OUT: [f32; 4] = [0.16, 1.0, 0.3, 1.0];
 pub const EASE_IN: [f32; 4] = [0.7, 0.0, 0.84, 0.0];
 

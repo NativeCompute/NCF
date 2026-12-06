@@ -1,16 +1,22 @@
 use std::fmt::Write;
 
-pub const COLOR_NAMES: [&str; 39] = [
+pub const COLOR_NAMES: &[&str] = &[
     "void", "deep", "panel", "panel_2", "sunken", "line", "line_strong", "text", "text_2", "text_3", "ink",
     "signal", "signal_hi", "signal_deep", "signal_soft", "signal_soft_hi", "chrome", "chrome_hi", "chrome_lo", "chrome_shade",
     "danger", "danger_hi", "warn", "ok", "edge", "guide", "focus", "on_danger", "on_tile", "glass", "glass_line", "shadow",
     "shadow_soft", "wall_a", "wall_b", "wall_c", "glow", "wall_from", "wall_to",
+    "hover", "nav_on", "nav_on_text", "seg_on", "menu_bg", "field", "titlebar", "side_bg", "toolbar_bg", "stage", "lane_bg",
+    "win_line", "switch_off", "control_line", "tooltip", "tooltip_text", "toast_bg", "toast_text", "toast_ok", "scrim", "danger_soft",
+    "ok_text", "ok_soft", "info_soft", "info_text", "paper", "paper_text", "paper_text_2",
 ];
+
+pub const LISTS: [(&str, usize); 6] = [("groups", 6), ("brights", 6), ("tag_soft", 3), ("tag_text", 3), ("avatars", 4), ("mesh", 5)];
 
 pub const BRIGHT_NAMES: [&str; 6] = ["coral", "lilac", "sun", "sky", "mint", "rose"];
 
-pub const RADII: [&str; 5] = ["sm", "md", "lg", "xl", "pill"];
-pub const SHADOWS: [&str; 3] = ["lift", "float", "rest"];
+pub const RADII: [&str; 6] = ["xs", "sm", "md", "lg", "xl", "pill"];
+pub const SHADOWS: [&str; 7] = ["rest", "float", "lift", "win", "btn", "seg", "page"];
+pub const SHADOW_LAYERS: usize = 2;
 pub const WALLS: [&str; 4] = ["a", "b", "c", "glow"];
 
 pub const FONT_ROLES: [&str; 5] = ["display", "heading", "ui", "body", "hud"];
@@ -26,6 +32,31 @@ pub fn hex(s: &str) -> Result<Rgba, String> {
         8 => Ok(Rgba(byte(0)?, byte(2)?, byte(4)?, byte(6)?)),
         _ => Err(format!("{s}: a colour is #rrggbb or #rrggbbaa")),
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Layer {
+    pub x: f64,
+    pub y: f64,
+    pub blur: f64,
+    pub spread: f64,
+    pub color: Rgba,
+}
+
+pub fn layers(s: &str) -> Result<Vec<Layer>, String> {
+    let mut out = Vec::new();
+    for part in s.split(',') {
+        let bits: Vec<&str> = part.split_whitespace().collect();
+        if bits.len() != 5 {
+            return Err(format!("{s}: a shadow layer is x y blur spread #colour"));
+        }
+        let n = |i: usize| bits[i].parse::<f64>().map_err(|e| format!("{s}: {e}"));
+        out.push(Layer { x: n(0)?, y: n(1)?, blur: n(2)?, spread: n(3)?, color: hex(bits[4])? });
+    }
+    if out.is_empty() || out.len() > SHADOW_LAYERS {
+        return Err(format!("{s}: a shadow has one or two layers"));
+    }
+    Ok(out)
 }
 
 pub struct Tokens(pub toml::Value);
@@ -71,7 +102,12 @@ impl Tokens {
         self.list(cast, "brights")
     }
 
-    fn list(&self, cast: &str, name: &str) -> Result<Vec<Rgba>, String> {
+    pub fn shadow(&self, cast: &str, name: &str) -> Result<Vec<Layer>, String> {
+        layers(&self.str(&format!("shadow.{cast}.{name}"))?)
+    }
+
+    pub fn list(&self, cast: &str, name: &str) -> Result<Vec<Rgba>, String> {
+        let want = LISTS.iter().find(|(n, _)| *n == name).map(|(_, l)| *l).ok_or_else(|| format!("tokens: {name} is not a colour list"))?;
         let list = self
             .get(&format!("color.{cast}.{name}"))?
             .as_array()
@@ -80,8 +116,8 @@ impl Tokens {
             .iter()
             .map(|v| v.as_str().ok_or(format!("tokens: a {name} colour is not text")).and_then(hex))
             .collect::<Result<_, _>>()?;
-        if out.len() != 6 {
-            return Err(format!("tokens: color.{cast}.{name} needs six colours"));
+        if out.len() != want {
+            return Err(format!("tokens: color.{cast}.{name} needs {want} colours"));
         }
         Ok(out)
     }
@@ -121,6 +157,17 @@ fn css_color(c: Rgba) -> String {
     }
 }
 
+fn rust_layer(l: Layer) -> String {
+    format!(
+        "ShadowLayer {{ x: {:?}, y: {:?}, blur: {:?}, spread: {:?}, color: {} }}",
+        l.x as f32,
+        l.y as f32,
+        l.blur as f32,
+        l.spread as f32,
+        rust_color(l.color)
+    )
+}
+
 fn upper_snake(s: &str) -> String {
     s.to_ascii_uppercase()
 }
@@ -129,13 +176,23 @@ pub fn rust(t: &Tokens) -> Result<String, String> {
     let mut o = String::new();
     o.push_str("// generated from tokens/ncf.toml by ncf tokens here---\n\n");
     o.push_str("use eframe::egui::Color32;\n\n");
+    o.push_str("#[derive(Clone, Copy, Debug, PartialEq)]\npub struct ShadowLayer {\n    pub x: f32,\n    pub y: f32,\n    pub blur: f32,\n    pub spread: f32,\n    pub color: Color32,\n}\n\n");
+    writeln!(o, "pub type Shadow = [ShadowLayer; {SHADOW_LAYERS}];\n").unwrap();
+    o.push_str("#[derive(Clone, Copy, Debug, PartialEq)]\npub struct Shadows {\n");
+    for k in SHADOWS {
+        writeln!(o, "    pub {k}: Shadow,").unwrap();
+    }
+    o.push_str("}\n\n");
     o.push_str("#[derive(Clone, Copy, Debug, PartialEq)]\npub struct Colors {\n");
     for n in COLOR_NAMES {
         writeln!(o, "    pub {n}: Color32,").unwrap();
     }
-    o.push_str("    pub groups: [Color32; 6],\n    pub brights: [Color32; 6],\n}\n\n");
+    for (n, len) in LISTS {
+        writeln!(o, "    pub {n}: [Color32; {len}],").unwrap();
+    }
+    o.push_str("    pub shadows: Shadows,\n}\n\n");
     writeln!(o, "impl Colors {{\n    pub fn named(&self) -> [(&'static str, Color32); {}] {{\n        [", COLOR_NAMES.len()).unwrap();
-    for n in COLOR_NAMES {
+    for n in COLOR_NAMES.iter() {
         writeln!(o, "            ({:?}, self.{n}),", n.replace('_', "-")).unwrap();
     }
     o.push_str("        ]\n    }\n}\n\n");
@@ -144,11 +201,19 @@ pub fn rust(t: &Tokens) -> Result<String, String> {
         for n in COLOR_NAMES {
             writeln!(o, "    {n}: {},", rust_color(t.color(cast, n)?)).unwrap();
         }
-        let g: Vec<String> = t.groups(cast)?.into_iter().map(rust_color).collect();
-        writeln!(o, "    groups: [\n        {},\n    ],", g.join(",\n        ")).unwrap();
-        let b: Vec<String> = t.brights(cast)?.into_iter().map(rust_color).collect();
-        writeln!(o, "    brights: [\n        {},\n    ],", b.join(",\n        ")).unwrap();
-        o.push_str("};\n\n");
+        for (n, _) in LISTS {
+            let g: Vec<String> = t.list(cast, n)?.into_iter().map(rust_color).collect();
+            writeln!(o, "    {n}: [\n        {},\n    ],", g.join(",\n        ")).unwrap();
+        }
+        o.push_str("    shadows: Shadows {\n");
+        for k in SHADOWS {
+            let mut l: Vec<String> = t.shadow(cast, k)?.into_iter().map(rust_layer).collect();
+            while l.len() < SHADOW_LAYERS {
+                l.push(rust_layer(Layer { x: 0.0, y: 0.0, blur: 0.0, spread: 0.0, color: Rgba(0, 0, 0, 0) }));
+            }
+            writeln!(o, "        {k}: [{}],", l.join(", ")).unwrap();
+        }
+        o.push_str("    },\n};\n\n");
     }
     o.push_str("#[derive(Clone, Copy, Debug, PartialEq)]\npub struct FontRole {\n    pub family: &'static str,\n    pub weight: u16,\n    pub stretch: u16,\n    pub tracking: f32,\n    pub upper: bool,\n}\n\n");
     for role in FONT_ROLES {
@@ -178,15 +243,12 @@ pub fn rust(t: &Tokens) -> Result<String, String> {
     for r in RADII {
         writeln!(o, "pub const RADIUS_{}: f32 = {:?};", upper_snake(r), t.radius(r)? as f32).unwrap();
     }
-    o.push_str("pub const RADIUS: f32 = RADIUS_SM;\n");
-    for k in SHADOWS {
-        let v = t.numbers(&format!("shadow.{k}"))?;
-        if v.len() != 4 {
-            return Err(format!("tokens: shadow.{k} is x, y, blur and spread"));
-        }
-        let v: Vec<String> = v.iter().map(|x| format!("{:?}", *x as f32)).collect();
-        writeln!(o, "pub const SHADOW_{}: [f32; 4] = [{}];", upper_snake(k), v.join(", ")).unwrap();
+    o.push_str("pub const RADIUS: f32 = RADIUS_SM;\n\n");
+    for (k, v) in t.table("layout")? {
+        let n = v.as_float().or_else(|| v.as_integer().map(|i| i as f64)).ok_or("tokens: layout is not numbers")?;
+        writeln!(o, "pub const LAYOUT_{}: f32 = {:?};", upper_snake(&k), n as f32).unwrap();
     }
+    o.push('\n');
     for k in WALLS {
         let v = t.numbers(&format!("wallpaper.{k}"))?;
         if v.len() != 5 {
@@ -203,8 +265,10 @@ pub fn rust(t: &Tokens) -> Result<String, String> {
     writeln!(o, "pub const GUTTER_WIDE: f32 = {:?};", t.num("shape.gutter_wide")? as f32).unwrap();
     writeln!(o, "pub const COLUMNS: usize = {};", t.num("shape.columns")? as usize).unwrap();
     o.push('\n');
-    for k in ["fast", "quick", "base", "slow", "hover"] {
-        writeln!(o, "pub const MOTION_{}: f32 = {:?};", upper_snake(k), (t.num(&format!("motion.{k}"))? / 1000.0) as f32).unwrap();
+    for (k, v) in t.table("motion")? {
+        if let Some(ms) = v.as_float().or_else(|| v.as_integer().map(|i| i as f64)) {
+            writeln!(o, "pub const MOTION_{}: f32 = {:?};", upper_snake(&k), (ms / 1000.0) as f32).unwrap();
+        }
     }
     for k in ["ease_out", "ease_in"] {
         let arr = t.get(&format!("motion.{k}"))?.as_array().ok_or("tokens: an easing is four numbers")?;
@@ -237,12 +301,20 @@ fn css_colors(t: &Tokens, cast: &str, o: &mut String) -> Result<(), String> {
     for (i, g) in t.groups(cast)?.into_iter().enumerate() {
         writeln!(o, "  --group-{}: {};", i + 1, css_color(g)).unwrap();
     }
+    for (list, prefix, first) in [("tag_soft", "tag-soft", 1), ("tag_text", "tag-text", 1), ("avatars", "avatar", 1), ("mesh", "mesh", 0)] {
+        for (i, c) in t.list(cast, list)?.into_iter().enumerate() {
+            writeln!(o, "  --{prefix}-{}: {};", i + first, css_color(c)).unwrap();
+        }
+    }
     writeln!(o, "  --edge-shadow: inset 0 1px 0 var(--edge);").unwrap();
     for k in SHADOWS {
-        let v = t.numbers(&format!("shadow.{k}"))?;
-        let colour = if k == "lift" { "shadow-color" } else { "shadow-soft-color" };
+        let l: Vec<String> = t
+            .shadow(cast, k)?
+            .into_iter()
+            .map(|l| format!("{}px {}px {}px {}px {}", l.x, l.y, l.blur, l.spread, css_color(l.color)))
+            .collect();
         let name = if k == "lift" { "shadow".to_string() } else { format!("shadow-{k}") };
-        writeln!(o, "  --{name}: {}px {}px {}px {}px var(--{colour});", v[0], v[1], v[2], v[3]).unwrap();
+        writeln!(o, "  --{name}: {};", l.join(", ")).unwrap();
     }
     let mut layers = Vec::new();
     for k in WALLS {
@@ -316,7 +388,7 @@ pub fn css(t: &Tokens) -> Result<String, String> {
     for (k, v) in t.table("space")? {
         writeln!(o, "  --s-{}: {}px;", k.trim_start_matches('s'), v.as_integer().unwrap_or(0)).unwrap();
     }
-    for (r, css) in RADII.iter().zip(["r-sm", "r", "r-lg", "r-xl", "r-pill"]) {
+    for (r, css) in RADII.iter().zip(["r-xs", "r-sm", "r", "r-lg", "r-xl", "r-pill"]) {
         writeln!(o, "  --{css}: {}px;", t.radius(r)?).unwrap();
     }
     writeln!(o, "  --focus-ring: {}px;", t.num("shape.focus_ring")?).unwrap();
@@ -327,6 +399,12 @@ pub fn css(t: &Tokens) -> Result<String, String> {
     for k in ["fast", "quick", "base", "slow"] {
         let ms = t.num(&format!("motion.{k}"))?;
         writeln!(o, "  --m-{}: {}ms;", ms, ms).unwrap();
+    }
+    for k in ["press", "toast_in", "toast_out", "spin", "blink"] {
+        writeln!(o, "  --m-{}: {}ms;", css_name(k), t.num(&format!("motion.{k}"))?).unwrap();
+    }
+    for (k, v) in t.table("layout")? {
+        writeln!(o, "  --l-{}: {}px;", css_name(&k), v.as_float().or_else(|| v.as_integer().map(|i| i as f64)).unwrap_or(0.0)).unwrap();
     }
     for k in ["ease_out", "ease_in"] {
         let arr = t.get(&format!("motion.{k}"))?.as_array().ok_or("tokens: an easing is four numbers")?;

@@ -202,13 +202,13 @@ pub fn toggle(ui: &mut egui::Ui, on: &mut bool) -> bool {
     let t = anim::ease(ui.ctx(), resp.id.with("on"), *on, 0.15);
     let hot = anim::ease(ui.ctx(), resp.id, resp.hovered(), anim::HOVER);
     let r = egui::Rounding::same(rect.height() * 0.5);
-    let off = theme::mix(p.line_strong, p.text_3, hot * 0.5);
+    let off = theme::mix(p.switch_off, p.text_3, hot * 0.5);
     ui.painter().rect_filled(rect, r, theme::mix(off, p.signal, t));
     let side = rect.height() - 6.0;
     let c = Pos2::new(rect.left() + 3.0 + side * 0.5 + t * (rect.width() - 6.0 - side), rect.center().y);
     let knob = Rect::from_center_size(c, Vec2::splat(side));
     theme::shadow(ui.painter(), knob, side * 0.5, theme::Lift::Rest);
-    ui.painter().circle_filled(c, side * 0.5, Color32::WHITE);
+    ui.painter().circle_filled(c, side * 0.5, theme::mix(Color32::WHITE, p.ink, t));
     resp.clicked()
 }
 
