@@ -90,19 +90,41 @@ The NativeCompute logo (mark and wordmark) is drawn wherever the name would othe
 
 ## Fonts
 
-- **Bricolage Grotesque**, copyright The Bricolage Grotesque Project Authors, SIL Open Font License 1.1.
-- **Plus Jakarta Sans**, copyright The Plus Jakarta Sans Project Authors, SIL Open Font License 1.1.
-- **JetBrains Mono**, copyright The JetBrains Mono Project Authors, SIL Open Font License 1.1.
+- **Mona Sans**, copyright 2022 The Mona Sans Project Authors, with Reserved Font Name "Mona", SIL Open Font License 1.1. Source: `github/mona-sans`, tag `v2.0.27`, commit `0f7dc66ddd766605eb0e75c3f47bf9d1dd38ceca`.
 
-The licences ship next to the files (`crates/ncf/fonts`, `web/fonts`). Keep them with any copy of the fonts.
+The licence ships next to the files (`crates/ncf/fonts/OFL-MonaSans.txt`, `web/fonts/LICENSE-MonaSans-OFL.txt`). Keep it with any copy of the fonts.
 
-### How the desktop fonts were made
+**Why the desktop files are called NCF Sans.** The licence reserves the name "Mona" for the project's own files. The desktop cuts are changed (instanced, subsetted, kerning moved into a `kern` table), so they are named **NCF Sans** inside the files and on disk. They are Mona Sans in every other way, and the docs call the face Mona Sans. The web file is the project's own, unchanged, so it keeps the name Mona Sans.
 
-egui needs one static file per weight and only reads kerning from a legacy `kern` table, so the desktop fonts are cut from the variable fonts in google/fonts with fontTools:
+### How the desktop fonts are made
 
-1. Instance the variable font: `fontTools.varLib.instancer` at `wght` 400, 500, 600, 700 and 800 for Plus Jakarta Sans; `wght=800 wdth=100` at `opsz=96` (display) and `opsz=24` (heading) for Bricolage Grotesque.
-2. Subset to Latin, Latin Extended and common punctuation (`fontTools.subset`, keeping every layout feature).
-3. Read the pair kerning out of the `kern` feature in GPOS (pair formats 1 and 2), keep pairs of at least 10 units between Latin-1, Latin Extended-A and punctuation, and write them as `kern` format 0 subtables of up to 10,000 pairs.
-4. Drop GPOS, GSUB and GDEF and subset again.
+egui needs one static file per cut, only reads kerning from a legacy `kern` table, and cannot turn on OpenType features. So the desktop fonts are cut from the variable font with fontTools, by one script:
 
-The web uses the variable woff2 files as they are.
+```sh
+pip install fonttools brotli
+git clone --depth 1 --branch v2.0.27 https://github.com/github/mona-sans
+python3 tools/fonts.py mona-sans
+```
+
+The script reads `googlefonts/variable/MonaSans[wdth,wght].ttf` (the build Google Fonts serves, with `wdth` and `wght` axes and no `opsz`). It writes six cuts to `crates/ncf/fonts`, then copies the web file and the licence. Running it twice gives the same bytes.
+
+| File | `instancer` axes | Used for |
+|---|---|---|
+| `NCFSans-Regular.ttf` | `wdth=100 wght=400` | body, `FontFamily::Proportional` |
+| `NCFSans-Medium.ttf` | `wdth=100 wght=500` | menus, labels, keycaps, `FontFamily::Monospace` |
+| `NCFSans-SemiBold.ttf` | `wdth=100 wght=600` | buttons, field labels, chips, eyebrows |
+| `NCFSans-Bold.ttf` | `wdth=100 wght=700` | bold text (`ui-bold` and `ui-extrabold`) |
+| `NCFSans-Display.ttf` | `wdth=112 wght=700` | display: 24 px and up |
+| `NCFSans-Heading.ttf` | `wdth=108 wght=700` | headings |
+
+For each cut it:
+
+1. Instances the variable font with `fontTools.varLib.instancer` at the axes above.
+2. Bakes in tabular figures: the digits in `cmap` point at their `tnum` glyphs (`zero.tf`…`nine.tf`).
+3. Subsets to Basic Latin, Latin-1, Latin Extended-A, general punctuation, €, ™, −, ←↑→↓ and ✓ (`fontTools.subset`, keeping every layout feature).
+4. Reads the pair kerning out of the `kern` feature in GPOS (pair formats 1 and 2), keeps pairs of at least 10 units between Latin-1, Latin Extended-A and punctuation, and writes them as `kern` format 0 subtables of up to 10,000 pairs.
+5. Drops GPOS, GSUB and GDEF, subsets again, names the cut NCF Sans and sets its weight and width classes.
+
+The page title row in the scale asks for 115% width; the desktop sets it in the 112% display cut. Mona Sans has no ⌘ or ⌥, so shortcut labels spell the keys out.
+
+The web uses `fonts/webfonts/variable/MonaSansVF[wdth,opsz,wght].woff2` from the release as `web/fonts/mona-sans-vf.woff2`, unchanged. `web/ncf.css` sets `font-optical-sizing: none` so it draws like the desktop cuts.

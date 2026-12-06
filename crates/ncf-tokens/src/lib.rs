@@ -21,6 +21,11 @@ pub const WALLS: [&str; 4] = ["a", "b", "c", "glow"];
 
 pub const FONT_ROLES: [&str; 5] = ["display", "heading", "ui", "body", "hud"];
 
+pub const TYPES: [&str; 20] = [
+    "hero", "title", "number", "tile_title", "dialog", "section", "heading", "lane", "body", "button", "button_sm", "button_lg", "menu",
+    "label", "chip", "caption", "eyebrow", "group", "tag", "kbd",
+];
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Rgba(pub u8, pub u8, pub u8, pub u8);
 
@@ -122,6 +127,22 @@ impl Tokens {
         Ok(out)
     }
 
+    pub fn type_style(&self, name: &str) -> Result<TypeRow, String> {
+        let k = |f: &str| format!("type.{name}.{f}");
+        let case = self.str(&k("case"))?;
+        if case != "none" && case != "upper" {
+            return Err(format!("tokens: {} is {case}, not none or upper", k("case")));
+        }
+        Ok(TypeRow {
+            size: self.num(&k("size"))?,
+            line: self.num(&k("line"))?,
+            weight: self.num(&k("weight"))? as u16,
+            width: self.num(&k("width"))? as u16,
+            tracking: self.num(&k("tracking"))?,
+            upper: case == "upper",
+        })
+    }
+
     pub fn numbers(&self, path: &str) -> Result<Vec<f64>, String> {
         let arr = self.get(path)?.as_array().ok_or_else(|| format!("tokens: {path} is not a list"))?;
         arr.iter()
@@ -166,6 +187,16 @@ fn rust_layer(l: Layer) -> String {
         l.spread as f32,
         rust_color(l.color)
     )
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TypeRow {
+    pub size: f64,
+    pub line: f64,
+    pub weight: u16,
+    pub width: u16,
+    pub tracking: f64,
+    pub upper: bool,
 }
 
 fn upper_snake(s: &str) -> String {
@@ -226,6 +257,23 @@ pub fn rust(t: &Tokens) -> Result<String, String> {
             t.num(&format!("font.{role}.stretch"))? as u16,
             t.num(&format!("font.{role}.tracking"))? as f32,
             t.str(&format!("font.{role}.case"))? == "upper",
+        )
+        .unwrap();
+    }
+    o.push('\n');
+    o.push_str("#[derive(Clone, Copy, Debug, PartialEq)]\npub struct TypeStyle {\n    pub size: f32,\n    pub line: f32,\n    pub weight: u16,\n    pub width: u16,\n    pub tracking: f32,\n    pub upper: bool,\n}\n\n");
+    for name in TYPES {
+        let s = t.type_style(name)?;
+        writeln!(
+            o,
+            "pub const TYPE_{}: TypeStyle = TypeStyle {{ size: {:?}, line: {:?}, weight: {}, width: {}, tracking: {:?}, upper: {} }};",
+            upper_snake(name),
+            s.size as f32,
+            s.line as f32,
+            s.weight,
+            s.width,
+            s.tracking as f32,
+            s.upper,
         )
         .unwrap();
     }
@@ -380,6 +428,15 @@ pub fn css(t: &Tokens) -> Result<String, String> {
         writeln!(o, "  --{role}-weight: {};", t.num(&format!("font.{role}.weight"))?).unwrap();
         writeln!(o, "  --{role}-stretch: {}%;", t.num(&format!("font.{role}.stretch"))?).unwrap();
         writeln!(o, "  --{role}-tracking: {}em;", t.num(&format!("font.{role}.tracking"))?).unwrap();
+    }
+    for name in TYPES {
+        let s = t.type_style(name)?;
+        let css = name.replace('_', "-");
+        writeln!(o, "  --type-{css}-size: {}px;", s.size).unwrap();
+        writeln!(o, "  --type-{css}-line: {};", s.line).unwrap();
+        writeln!(o, "  --type-{css}-weight: {};", s.weight).unwrap();
+        writeln!(o, "  --type-{css}-width: {}%;", s.width).unwrap();
+        writeln!(o, "  --type-{css}-tracking: {}em;", s.tracking).unwrap();
     }
     for (k, v) in t.table("size.web")? {
         let name = if k.starts_with('t') && k.len() == 2 { format!("t-{}", &k[1..]) } else { format!("t-{k}") };

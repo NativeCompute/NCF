@@ -11,7 +11,7 @@ The values on this page come from [`tokens/ncf.toml`](../tokens/ncf.toml). If th
 1. **Tiles, not lines.** Content sits on rounded surfaces with soft shadows over the wallpaper. Hairlines are for the dark cast and for dividers inside a surface.
 2. **One accent.** Coral (`signal`, #FF6A3D) marks the primary action, progress and the caret. If two things on a screen are coral, one of them is wrong.
 3. **Colour tiles carry the numbers.** Coral, lilac, sun and sky tiles hold the few facts a screen exists to show (a count, a goal, the thing to continue). Their text is always ink.
-4. **Big type, small chrome.** Page titles and numbers are set large in Bricolage Grotesque. Controls stay small and quiet.
+4. **Big type, small chrome.** Page titles and numbers are set large in the wide cut of Mona Sans. Controls stay small and quiet.
 5. **Floating chrome.** Toolbars and menus float as frosted pills above the content.
 6. **Follow the computer.** Light and dark are the same language. The app follows the system unless a person picks one.
 7. **Motion confirms, never performs.** Hover and press respond in 100 to 240 ms with a sharp ease-out. Nothing bounces while a person waits.
@@ -39,20 +39,22 @@ Two casts, light and dark, share the same names. Code asks for `pal().panel`, ne
 
 ## Type
 
-Three families, five roles. All ship with NCF (`crates/ncf/fonts`, `web/fonts`) under the SIL Open Font License.
+One family, Mona Sans, in six static cuts. The desktop ships them in `crates/ncf/fonts` as **NCF Sans**, a renamed cut of Mona Sans (see [brand.md](brand.md#fonts)); the web uses Mona Sans's own variable file from `web/fonts`. Both are under the SIL Open Font License. Figures are tabular in every cut.
 
 | Role | Face | Desktop | Web | Use |
 |---|---|---|---|---|
-| Display | Bricolage Grotesque 800, sentence case, tracking -0.045em | `ui::giant`, `ui::big_number`, `theme::font_display` | `.giant`, `.num` | Page titles, giant words and big numbers. 26 px and up. |
-| Heading | Bricolage Grotesque 800 (text cut), tracking -0.02em | `ui::heading`, `theme::font_heading` | `.h2`, `.h3` | Section and card titles. |
-| UI | Plus Jakarta Sans 600 and 700 | `theme::font_semi`, `theme::font_bold`, buttons, labels | `.btn`, labels | Controls and short labels. |
-| Body | Plus Jakarta Sans 400 | `ui::body`, `theme::font` | `p`, `.lead`, `.sec` | Running text. |
-| Label | Plus Jakarta Sans 560 (the label cut), tabular figures, sentence case | `ui::hud`, `theme::font_hud` | `.hud` | Labels and readouts: counts, versions, paths, live values. Figures line up in columns. |
-| Mono | JetBrains Mono 500 | `theme::font_mono`, `keys::keycap` | `code`, `.kbd` | Keycaps and code only. |
+| Display | Mona Sans wide (112%) 700, sentence case, tracking -0.035em | `ui::giant`, `ui::big_number`, `theme::font_display` | `.giant`, `.num` | Page titles, the hero greeting and big numbers. 24 px and up. |
+| Heading | Mona Sans wide (108%) 700, no tracking | `ui::heading`, `theme::font_heading` | `.h2`, `.h3` | Tile, section, lane and dialog titles. |
+| UI | Mona Sans 500 and 600 | `theme::font_med`, `theme::font_semi`, buttons, labels | `.btn`, labels | Controls, menus and short labels. |
+| Body | Mona Sans 400 | `ui::body`, `theme::font` | `p`, `.lead`, `.sec` | Running text. |
+| Label | Mona Sans 500, sentence case, no tracking | `ui::hud`, `theme::font_hud` | `.hud` | Labels and readouts: counts, versions, paths, live values. |
+| Keycaps | Mona Sans 500 at 11 px | `keys::keycap`, `theme::font_med(T_MICRO)` | `kbd` | Shortcut keys. There is no mono face. |
 
-Eyebrows (`ui::eyebrow`) are Plus Jakarta Sans 700 in upper case at 0.06em, in `text-3`. They are the only capitals in the interface: *Continue writing*, *Next deadline*, and the group headings `ui::section` draws.
+The full scale is in the tokens as `[type.<use>]` (`tokens::TYPE_*`, `--type-<use>-*`): hero 46, number 40, title 34, tile title 24, dialog 18, section 17, heading 16, lane 14, body 14, buttons 13–15, menu 13, label 13, chip 12, caption 12, eyebrow 12, group 11, tag 11, kbd 11. `theme::font_type`, `theme::type_tracking` and `theme::type_galley` turn a row into egui type.
 
-Desktop sizes (`theme::T_*`): title 26, heading 17, body 14.5, small 13, label 12, caption 11, micro 10. Web sizes are a 1.2 ratio scale from `--t-meta` (0.75rem) to `--t-5` (2.488rem), and giant type is fitted to its container with `data-fit`.
+Eyebrows (`ui::eyebrow`, `TYPE_EYEBROW`) are 600 in upper case at +0.04em, and sidebar group labels (`TYPE_GROUP`) are 600 in upper case at +0.06em, both in `text-3`. They are the only capitals in the interface.
+
+Desktop sizes (`theme::T_*`): title 34, heading 16, body 14, small 13, label 12, caption 12, micro 11. Web sizes are a 1.2 ratio scale from `--t-meta` (0.75rem) to `--t-5` (2.488rem), and giant type is fitted to its container with `data-fit`.
 
 ## Space and shape
 

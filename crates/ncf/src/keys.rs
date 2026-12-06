@@ -400,7 +400,7 @@ pub fn settings_ui<C: Command>(ui: &mut egui::Ui, keymap: &mut Keymap<C>, captur
 
 pub fn keycap(ui: &mut egui::Ui, text: &str, listening: bool, custom: bool) -> bool {
     let p = pal();
-    let font = theme::font_mono(theme::T_CAP);
+    let font = theme::font_med(theme::T_MICRO);
     let g = ui.painter().layout_no_wrap(text.to_string(), font, p.text);
     let size = Vec2::new(g.rect.width() + 20.0, 24.0);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());

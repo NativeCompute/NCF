@@ -421,19 +421,50 @@ pub struct FontRole {
     pub upper: bool,
 }
 
-pub const FONT_DISPLAY: FontRole = FontRole { family: "Bricolage Grotesque", weight: 800, stretch: 100, tracking: -0.045, upper: false };
-pub const FONT_HEADING: FontRole = FontRole { family: "Bricolage Grotesque", weight: 800, stretch: 100, tracking: -0.02, upper: false };
-pub const FONT_UI: FontRole = FontRole { family: "Plus Jakarta Sans", weight: 600, stretch: 100, tracking: 0.0, upper: false };
-pub const FONT_BODY: FontRole = FontRole { family: "Plus Jakarta Sans", weight: 400, stretch: 100, tracking: 0.0, upper: false };
-pub const FONT_HUD: FontRole = FontRole { family: "Plus Jakarta Sans", weight: 560, stretch: 100, tracking: 0.0, upper: false };
+pub const FONT_DISPLAY: FontRole = FontRole { family: "Mona Sans", weight: 700, stretch: 112, tracking: -0.035, upper: false };
+pub const FONT_HEADING: FontRole = FontRole { family: "Mona Sans", weight: 700, stretch: 108, tracking: 0.0, upper: false };
+pub const FONT_UI: FontRole = FontRole { family: "Mona Sans", weight: 600, stretch: 100, tracking: 0.0, upper: false };
+pub const FONT_BODY: FontRole = FontRole { family: "Mona Sans", weight: 400, stretch: 100, tracking: 0.0, upper: false };
+pub const FONT_HUD: FontRole = FontRole { family: "Mona Sans", weight: 500, stretch: 100, tracking: 0.0, upper: false };
 
-pub const SIZE_BODY: f32 = 14.5;
-pub const SIZE_CAPTION: f32 = 11.0;
-pub const SIZE_HEADING: f32 = 17.0;
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TypeStyle {
+    pub size: f32,
+    pub line: f32,
+    pub weight: u16,
+    pub width: u16,
+    pub tracking: f32,
+    pub upper: bool,
+}
+
+pub const TYPE_HERO: TypeStyle = TypeStyle { size: 46.0, line: 1.1, weight: 700, width: 112, tracking: -0.035, upper: false };
+pub const TYPE_TITLE: TypeStyle = TypeStyle { size: 34.0, line: 1.1, weight: 700, width: 115, tracking: -0.02, upper: false };
+pub const TYPE_NUMBER: TypeStyle = TypeStyle { size: 40.0, line: 1.0, weight: 700, width: 112, tracking: -0.04, upper: false };
+pub const TYPE_TILE_TITLE: TypeStyle = TypeStyle { size: 24.0, line: 1.2, weight: 700, width: 108, tracking: 0.0, upper: false };
+pub const TYPE_DIALOG: TypeStyle = TypeStyle { size: 18.0, line: 1.2, weight: 700, width: 108, tracking: 0.0, upper: false };
+pub const TYPE_SECTION: TypeStyle = TypeStyle { size: 17.0, line: 1.2, weight: 700, width: 108, tracking: 0.0, upper: false };
+pub const TYPE_HEADING: TypeStyle = TypeStyle { size: 16.0, line: 1.2, weight: 700, width: 108, tracking: 0.0, upper: false };
+pub const TYPE_LANE: TypeStyle = TypeStyle { size: 14.0, line: 1.2, weight: 700, width: 108, tracking: 0.0, upper: false };
+pub const TYPE_BODY: TypeStyle = TypeStyle { size: 14.0, line: 1.5, weight: 400, width: 100, tracking: 0.0, upper: false };
+pub const TYPE_BUTTON: TypeStyle = TypeStyle { size: 14.0, line: 1.2, weight: 600, width: 100, tracking: 0.0, upper: false };
+pub const TYPE_BUTTON_SM: TypeStyle = TypeStyle { size: 13.0, line: 1.2, weight: 600, width: 100, tracking: 0.0, upper: false };
+pub const TYPE_BUTTON_LG: TypeStyle = TypeStyle { size: 15.0, line: 1.2, weight: 600, width: 100, tracking: 0.0, upper: false };
+pub const TYPE_MENU: TypeStyle = TypeStyle { size: 13.0, line: 1.4, weight: 500, width: 100, tracking: 0.0, upper: false };
+pub const TYPE_LABEL: TypeStyle = TypeStyle { size: 13.0, line: 1.3, weight: 600, width: 100, tracking: 0.0, upper: false };
+pub const TYPE_CHIP: TypeStyle = TypeStyle { size: 12.0, line: 1.2, weight: 600, width: 100, tracking: 0.0, upper: false };
+pub const TYPE_CAPTION: TypeStyle = TypeStyle { size: 12.0, line: 1.4, weight: 400, width: 100, tracking: 0.0, upper: false };
+pub const TYPE_EYEBROW: TypeStyle = TypeStyle { size: 12.0, line: 1.2, weight: 600, width: 100, tracking: 0.04, upper: true };
+pub const TYPE_GROUP: TypeStyle = TypeStyle { size: 11.0, line: 1.2, weight: 600, width: 100, tracking: 0.06, upper: true };
+pub const TYPE_TAG: TypeStyle = TypeStyle { size: 11.0, line: 1.2, weight: 600, width: 100, tracking: 0.0, upper: false };
+pub const TYPE_KBD: TypeStyle = TypeStyle { size: 11.0, line: 1.0, weight: 500, width: 100, tracking: 0.0, upper: false };
+
+pub const SIZE_BODY: f32 = 14.0;
+pub const SIZE_CAPTION: f32 = 12.0;
+pub const SIZE_HEADING: f32 = 16.0;
 pub const SIZE_LABEL: f32 = 12.0;
-pub const SIZE_MICRO: f32 = 10.0;
+pub const SIZE_MICRO: f32 = 11.0;
 pub const SIZE_SMALL: f32 = 13.0;
-pub const SIZE_TITLE: f32 = 26.0;
+pub const SIZE_TITLE: f32 = 34.0;
 
 pub const SPACE_1: f32 = 4.0;
 pub const SPACE_12: f32 = 48.0;

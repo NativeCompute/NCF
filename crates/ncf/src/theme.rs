@@ -636,21 +636,19 @@ pub fn apply(ctx: &egui::Context) {
 
 // fonts here---
 
-const UI_REGULAR: &[u8] = include_bytes!("../fonts/PlusJakartaSans-Regular.ttf");
-const UI_MEDIUM: &[u8] = include_bytes!("../fonts/PlusJakartaSans-Medium.ttf");
-const UI_SEMIBOLD: &[u8] = include_bytes!("../fonts/PlusJakartaSans-SemiBold.ttf");
-const UI_BOLD: &[u8] = include_bytes!("../fonts/PlusJakartaSans-Bold.ttf");
-const UI_EXTRABOLD: &[u8] = include_bytes!("../fonts/PlusJakartaSans-ExtraBold.ttf");
-const DISPLAY: &[u8] = include_bytes!("../fonts/BricolageGrotesque-Display.ttf");
-const HEADING: &[u8] = include_bytes!("../fonts/BricolageGrotesque-Heading.ttf");
-const MONO_REGULAR: &[u8] = include_bytes!("../fonts/JetBrainsMono-Regular.ttf");
-const LABEL: &[u8] = include_bytes!("../fonts/PlusJakartaSans-Label.ttf");
+const UI_REGULAR: &[u8] = include_bytes!("../fonts/NCFSans-Regular.ttf");
+const UI_MEDIUM: &[u8] = include_bytes!("../fonts/NCFSans-Medium.ttf");
+const UI_SEMIBOLD: &[u8] = include_bytes!("../fonts/NCFSans-SemiBold.ttf");
+const UI_BOLD: &[u8] = include_bytes!("../fonts/NCFSans-Bold.ttf");
+const DISPLAY: &[u8] = include_bytes!("../fonts/NCFSans-Display.ttf");
+const HEADING: &[u8] = include_bytes!("../fonts/NCFSans-Heading.ttf");
 
-pub const DISPLAY_FROM: f32 = 26.0;
-pub const DISPLAY_TRACKING: f32 = -0.045;
-pub const HEADING_TRACKING: f32 = -0.02;
-pub const LABEL_LIFT: f32 = 1.5;
-pub const EYEBROW_TRACKING: f32 = 0.06;
+pub const DISPLAY_FROM: f32 = 24.0;
+pub const DISPLAY_TRACKING: f32 = tokens::FONT_DISPLAY.tracking;
+pub const HEADING_TRACKING: f32 = tokens::FONT_HEADING.tracking;
+pub const LABEL_LIFT: f32 = 0.0;
+pub const EYEBROW_TRACKING: f32 = tokens::TYPE_EYEBROW.tracking;
+pub const GROUP_TRACKING: f32 = tokens::TYPE_GROUP.tracking;
 
 pub fn medium() -> FontFamily {
     FontFamily::Name("ui-medium".into())
@@ -677,32 +675,29 @@ pub fn hud() -> FontFamily {
 pub fn font_definitions() -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
     for (key, bytes) in [
-        ("Jakarta", UI_REGULAR),
-        ("JakartaMedium", UI_MEDIUM),
-        ("JakartaSemiBold", UI_SEMIBOLD),
-        ("JakartaBold", UI_BOLD),
-        ("JakartaExtraBold", UI_EXTRABOLD),
-        ("BricolageDisplay", DISPLAY),
-        ("BricolageHeading", HEADING),
-        ("JetBrainsMono", MONO_REGULAR),
-        ("JakartaLabel", LABEL),
+        ("NcfSans", UI_REGULAR),
+        ("NcfSansMedium", UI_MEDIUM),
+        ("NcfSansSemiBold", UI_SEMIBOLD),
+        ("NcfSansBold", UI_BOLD),
+        ("NcfSansDisplay", DISPLAY),
+        ("NcfSansHeading", HEADING),
     ] {
         fonts.font_data.insert(key.to_string(), FontData::from_static(bytes));
     }
-    fonts.families.entry(FontFamily::Proportional).or_default().insert(0, "Jakarta".to_string());
-    fonts.families.entry(FontFamily::Monospace).or_default().insert(0, "JetBrainsMono".to_string());
+    fonts.families.entry(FontFamily::Proportional).or_default().insert(0, "NcfSans".to_string());
+    fonts.families.entry(FontFamily::Monospace).or_default().insert(0, "NcfSansMedium".to_string());
     let proportional = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
-    for (family, key, rest) in [
-        (medium(), "JakartaMedium", &proportional),
-        (semibold(), "JakartaSemiBold", &proportional),
-        (bold(), "JakartaBold", &proportional),
-        (extrabold(), "JakartaExtraBold", &proportional),
-        (display(), "BricolageDisplay", &proportional),
-        (heading(), "BricolageHeading", &proportional),
-        (hud(), "JakartaLabel", &proportional),
+    for (family, key) in [
+        (medium(), "NcfSansMedium"),
+        (semibold(), "NcfSansSemiBold"),
+        (bold(), "NcfSansBold"),
+        (extrabold(), "NcfSansBold"),
+        (display(), "NcfSansDisplay"),
+        (heading(), "NcfSansHeading"),
+        (hud(), "NcfSansMedium"),
     ] {
         let mut stack = vec![key.to_string()];
-        stack.extend(rest.iter().cloned());
+        stack.extend(proportional.iter().filter(|k| *k != key).cloned());
         fonts.families.insert(family, stack);
     }
     fonts
@@ -765,6 +760,53 @@ pub fn font_eyebrow(size: f32) -> egui::FontId {
 
 pub fn eyebrow_tracking(size: f32) -> f32 {
     EYEBROW_TRACKING * size
+}
+
+pub fn group_tracking(size: f32) -> f32 {
+    GROUP_TRACKING * size
+}
+
+pub fn type_family(style: tokens::TypeStyle) -> FontFamily {
+    match (style.width, style.weight) {
+        (110.., _) if style.size >= DISPLAY_FROM => display(),
+        (101.., _) => heading(),
+        (_, 0..=449) => FontFamily::Proportional,
+        (_, 450..=549) => medium(),
+        (_, 550..=649) => semibold(),
+        _ => bold(),
+    }
+}
+
+pub fn font_type(style: tokens::TypeStyle) -> egui::FontId {
+    egui::FontId::new(style.size, type_family(style))
+}
+
+pub fn type_tracking(style: tokens::TypeStyle) -> f32 {
+    style.tracking * style.size
+}
+
+pub fn type_text(text: &str, style: tokens::TypeStyle) -> std::borrow::Cow<'_, str> {
+    if style.upper {
+        std::borrow::Cow::Owned(text.to_uppercase())
+    } else {
+        std::borrow::Cow::Borrowed(text)
+    }
+}
+
+pub fn type_galley(ctx: &egui::Context, text: &str, style: tokens::TypeStyle, color: Color32) -> std::sync::Arc<egui::Galley> {
+    let mut job = egui::text::LayoutJob::default();
+    job.append(
+        &type_text(text, style),
+        0.0,
+        egui::TextFormat {
+            font_id: font_type(style),
+            color,
+            extra_letter_spacing: type_tracking(style),
+            line_height: Some(style.size * style.line),
+            ..Default::default()
+        },
+    );
+    ctx.fonts(|f| f.layout_job(job))
 }
 
 fn untracked(font: &egui::FontId, tracking: f32) -> f32 {

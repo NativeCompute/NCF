@@ -335,12 +335,12 @@ pub fn page(title: &str, body: &str, ok: bool) -> String {
 :root {{ color-scheme: dark; {dark} }}
 @media (prefers-color-scheme: light) {{ :root {{ color-scheme: light; {light} }} }}
 * {{ box-sizing: border-box; }}
-html, body {{ margin: 0; height: 100%; background: var(--wall), var(--bg); color: var(--text); font: 15px/1.55 "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }}
+html, body {{ margin: 0; height: 100%; background: var(--wall), var(--bg); color: var(--text); font: 15px/1.55 "Mona Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }}
 main {{ min-height: 100%; display: grid; place-items: center; padding: 24px 16px; }}
 section {{ width: 100%; max-width: 440px; background: var(--surface); border-radius: 28px; padding: 32px 30px; box-shadow: 0 16px 40px var(--shadow); }}
-.hud {{ font: 700 11px/1 "Plus Jakarta Sans", system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); display: flex; align-items: center; gap: 8px; }}
+.hud {{ font: 600 11px/1 "Mona Sans", system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); display: flex; align-items: center; gap: 8px; }}
 .dot {{ width: 8px; height: 8px; border-radius: 50%; background: {dot}; }}
-h1 {{ font: 800 26px/1.15 "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif; letter-spacing: -0.02em; margin: 18px 0 8px; }}
+h1 {{ font: 700 26px/1.15 "Mona Sans", system-ui, sans-serif; font-stretch: 112%; letter-spacing: -0.035em; margin: 18px 0 8px; }}
 p {{ margin: 0; color: var(--text-2); }}
 .rule {{ height: 6px; width: 40px; border-radius: 999px; background: var(--accent); margin-top: 24px; }}
 </style>

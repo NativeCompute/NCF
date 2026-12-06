@@ -23,6 +23,19 @@ The Mesh & Grain look, built on the `ncf-mesh` branch from v0.5.1. This branch i
 - **Layout tokens.** A new `[layout]` table (`tokens::LAYOUT_*`, CSS `--l-*`) holds the shell and component sizes from the brief: the title bar 52, the sidebar 232, the inspector 300, the status bar 38, control heights 32/38/46, home padding 28, a grid gap of 18, tile padding 22, and more.
 - **Motion:** `hover` is 150 ms. New: `press` 100, `toast_in` 200, `toast_out` 300, and the loop periods `spin` 800 and `blink` 1100.
 
+### Type
+
+- **Mona Sans replaces Bricolage Grotesque, Plus Jakarta Sans and JetBrains Mono.** The desktop ships six static cuts as **NCF Sans** (the licence reserves the name "Mona" for unmodified files): normal width at 400, 500, 600 and 700, wide 112% at 700 for display, and wide 108% at 700 for headings. Figures are tabular in every cut, and the cuts keep their kerning in a `kern` table. The web uses Mona Sans's own variable woff2, unchanged.
+- **`tools/fonts.py`** rebuilds the cuts from a `github/mona-sans` checkout (tag `v2.0.27`) and gives the same bytes every time. `docs/brand.md` lists the steps and the axes.
+- **The type scale is in the tokens.** New `[type.<use>]` tables for each row of the brief (hero, title, number, tile title, dialog, section, heading, lane, body, buttons, menu, label, chip, caption, eyebrow, group, tag, kbd) give `tokens::TypeStyle` / `tokens::TYPE_*` and CSS `--type-<use>-size`, `-line`, `-weight`, `-width` and `-tracking`.
+- **New helpers:** `theme::font_type`, `theme::type_family`, `theme::type_tracking`, `theme::type_text` (upper case for eyebrows and group labels) and `theme::type_galley`. `theme::GROUP_TRACKING` and `theme::group_tracking` for sidebar group labels.
+- **Changed values:**
+  - `theme::T_*` follow the Mesh scale: title 34 (was 26), heading 16 (17), body 14 (14.5), small 13, label 12, caption 12 (11), micro 11 (10).
+  - `DISPLAY_FROM` is 24 (was 26). `DISPLAY_TRACKING` is −0.035 and `HEADING_TRACKING` is 0, read from the tokens. `EYEBROW_TRACKING` is 0.04 (was 0.06). `LABEL_LIFT` is 0.
+  - `[font.*]` roles are Mona Sans: display 700 at 112%, heading 700 at 108%, ui 600, body 400, hud 500.
+- **Keycaps are Mona Sans 500 at 11.** `keys::keycap` and the shortcut hint in `ui` use `font_med(T_MICRO)`. `FontFamily::Monospace` and `theme::font_mono` now give Mona Sans 500.
+- The release gallery binary grew by about 79 KB (10.94 MB to 11.02 MB). The Mona cuts keep about 20,000 kerning pairs each, including Latin Extended-A, which is more than the old faces had.
+
 ### Contrast changes from the reference
 
 Each was moved to the nearest value that passes.
@@ -46,6 +59,7 @@ Each was moved to the nearest value that passes.
   - coral as the accent becomes ink as the accent;
   - the warm wallpaper corner becomes a flat ground;
   - the old hex values in the palette and sign-in page tests become the Mesh values.
+- Font tests run over the six NCF Sans cuts: Latin coverage and kerning, tabular figures in every cut, the wide cuts wider than the normal cut, the display cut only from 24 px, and every `TYPE_*` row against the brief, with eyebrows and group labels the only upper-case styles.
 
 ## 0.5.1 (2026-11-19)
 

@@ -320,10 +320,10 @@ fn shortcut_labels_name_the_keys_each_platform_has() {
     assert_eq!(keys::label_for(&c, Os::Mac), "Cmd+Option+Shift+F");
     assert_eq!(keys::text(&c), "Ctrl+Alt+Shift+F", "the settings file spells it the same on every platform");
     assert_eq!(keys::parse("Cmd+Option+F"), keys::parse("Ctrl+Alt+F"));
-    let fonts = [include_bytes!("../fonts/PlusJakartaSans-Regular.ttf").as_slice(), include_bytes!("../fonts/JetBrainsMono-Regular.ttf").as_slice()];
     let label = keys::label_for(&c, Os::Mac);
     assert!(label.is_ascii(), "plain letters only: the bundled fonts have no Mac key symbols");
-    assert!(fonts.iter().all(|f| f.len() > 1000));
+    let fonts = one_face("NCFSans-Medium", NCF_SANS[1].1);
+    assert!(!fonts.has_glyphs(&egui::FontId::proportional(11.0), "\u{2318}"), "if the font gains the Mac symbols, keycaps may use them");
 }
 
 #[test]
@@ -724,47 +724,141 @@ fn a_skipped_update_is_remembered_and_absent_until_then() {
     assert_eq!(Look::parse(&skipped.write()).skipped_update, "2.3.0");
 }
 
+const NCF_SANS: [(&str, &[u8]); 6] = [
+    ("NCFSans-Regular", include_bytes!("../fonts/NCFSans-Regular.ttf")),
+    ("NCFSans-Medium", include_bytes!("../fonts/NCFSans-Medium.ttf")),
+    ("NCFSans-SemiBold", include_bytes!("../fonts/NCFSans-SemiBold.ttf")),
+    ("NCFSans-Bold", include_bytes!("../fonts/NCFSans-Bold.ttf")),
+    ("NCFSans-Display", include_bytes!("../fonts/NCFSans-Display.ttf")),
+    ("NCFSans-Heading", include_bytes!("../fonts/NCFSans-Heading.ttf")),
+];
+
+fn one_face(name: &str, bytes: &'static [u8]) -> eframe::epaint::text::Fonts {
+    use eframe::egui::{FontData, FontDefinitions, FontFamily};
+    let mut defs = FontDefinitions::empty();
+    defs.font_data.insert(name.into(), FontData::from_static(bytes));
+    defs.families.insert(FontFamily::Proportional, vec![name.into()]);
+    eframe::epaint::text::Fonts::new(1.0, 2048, defs)
+}
+
 #[test]
-fn every_bento_font_covers_latin_and_kerns() {
-    use eframe::egui::{FontData, FontDefinitions, FontFamily, FontId};
-    use eframe::epaint::text::Fonts;
-    let faces: [(&str, &[u8]); 8] = [
-        ("PlusJakartaSans-Regular", include_bytes!("../fonts/PlusJakartaSans-Regular.ttf")),
-        ("PlusJakartaSans-Label", include_bytes!("../fonts/PlusJakartaSans-Label.ttf")),
-        ("PlusJakartaSans-Medium", include_bytes!("../fonts/PlusJakartaSans-Medium.ttf")),
-        ("PlusJakartaSans-SemiBold", include_bytes!("../fonts/PlusJakartaSans-SemiBold.ttf")),
-        ("PlusJakartaSans-Bold", include_bytes!("../fonts/PlusJakartaSans-Bold.ttf")),
-        ("PlusJakartaSans-ExtraBold", include_bytes!("../fonts/PlusJakartaSans-ExtraBold.ttf")),
-        ("BricolageGrotesque-Display", include_bytes!("../fonts/BricolageGrotesque-Display.ttf")),
-        ("BricolageGrotesque-Heading", include_bytes!("../fonts/BricolageGrotesque-Heading.ttf")),
-    ];
-    for (name, bytes) in faces {
-        let mut defs = FontDefinitions::empty();
-        defs.font_data.insert(name.into(), FontData::from_static(bytes));
-        defs.families.insert(FontFamily::Proportional, vec![name.into()]);
-        let fonts = Fonts::new(1.0, 2048, defs);
-        let id = FontId::proportional(40.0);
-        assert!(fonts.has_glyphs(&id, "Aa Zz 0123456789 —–…·“”‘’ éñŁčß€→"), "{name} misses a glyph");
+fn every_mona_cut_covers_latin_and_kerns() {
+    for (name, bytes) in NCF_SANS {
+        let fonts = one_face(name, bytes);
+        let id = egui::FontId::proportional(40.0);
+        assert!(fonts.has_glyphs(&id, "Aa Zz 0123456789 —–…·“”‘’ éñŁčß€→←↑↓✓×−"), "{name} misses a glyph");
         let w = |s: &str| fonts.layout_no_wrap(s.into(), id.clone(), egui::Color32::WHITE).rect.width();
         assert!(w("AV") < w("A") + w("V") - 0.5, "{name} lost its kerning");
+        assert!(w("To") < w("T") + w("o") - 0.5, "{name} lost its kerning");
     }
 }
 
 #[test]
-fn labels_are_jakarta_with_figures_that_line_up() {
+fn figures_line_up_in_every_cut() {
+    for (name, bytes) in NCF_SANS {
+        let fonts = one_face(name, bytes);
+        let id = egui::FontId::proportional(20.0);
+        let w = |s: &str| fonts.layout_no_wrap(s.into(), id.clone(), egui::Color32::WHITE).rect.width();
+        let one = w("1");
+        for d in "023456789".chars() {
+            assert!((w(&d.to_string()) - one).abs() < 0.01, "{name}: {d} is not as wide as 1");
+        }
+        assert!((w("1,111") - w("8,808")).abs() < 0.01, "{name}: counts wobble as they change");
+        assert!(w("il") < w("mw"), "{name}: letters stay proportional");
+    }
     let ctx = egui::Context::default();
     crate::theme::install_fonts(&ctx);
     let _ = ctx.run(Default::default(), |_| {});
     let font = crate::theme::font_hud(crate::theme::T_MICRO);
-    assert!(font.size > crate::theme::T_MICRO, "the label cut is lifted so mixed case reads at the old size");
-    let w = |s: &str| ctx.fonts(|f| f.layout_no_wrap(s.into(), font.clone(), egui::Color32::WHITE).rect.width());
-    let one = w("1");
-    for d in "023456789".chars() {
-        assert!((w(&d.to_string()) - one).abs() < 0.01, "{d} is not as wide as 1");
-    }
-    assert!((w("1,111") - w("8,808")).abs() < 0.01, "counts don't wobble as they change");
-    assert!(w("il") < w("mw"), "letters stay proportional");
     assert_eq!(crate::theme::tracked_width(&ctx, "Writers room", font.clone(), 0.8), crate::theme::tracked_width(&ctx, "Writers room", font, 0.0), "labels are never letter-spaced");
+}
+
+#[test]
+fn the_wide_cuts_are_wider_and_the_display_cut_starts_at_24() {
+    use crate::theme;
+    let ctx = egui::Context::default();
+    theme::install_fonts(&ctx);
+    let _ = ctx.run(Default::default(), |_| {});
+    let w = |f: egui::FontId| ctx.fonts(|x| x.layout_no_wrap("Your scripts 1,240".into(), f, egui::Color32::WHITE).rect.width());
+    let (bold, heading, display) = (w(theme::font_bold(60.0)), w(theme::font_heading(60.0)), w(egui::FontId::new(60.0, theme::display())));
+    assert!(heading > bold * 1.025, "the heading cut is wide: {heading} against {bold}");
+    assert!(display > heading * 1.01, "the display cut is wider still: {display} against {heading}");
+    assert_eq!(theme::DISPLAY_FROM, 24.0);
+    assert_eq!(theme::font_display(23.5).family, theme::heading());
+    assert_eq!(theme::font_display(24.0).family, theme::display());
+    for (n, s) in TYPE_ROWS {
+        let f = theme::type_family(s);
+        if f == theme::display() {
+            assert!(s.size >= theme::DISPLAY_FROM, "{n} uses the display cut under 24px");
+        }
+        if s.width >= 110 {
+            assert_eq!(f, theme::display(), "{n} is a display style");
+        } else if s.width > 100 {
+            assert_eq!(f, theme::heading(), "{n} is a heading style");
+        }
+    }
+}
+
+const TYPE_ROWS: [(&str, crate::tokens::TypeStyle); 20] = {
+    use crate::tokens::*;
+    [
+        ("hero", TYPE_HERO),
+        ("title", TYPE_TITLE),
+        ("number", TYPE_NUMBER),
+        ("tile_title", TYPE_TILE_TITLE),
+        ("dialog", TYPE_DIALOG),
+        ("section", TYPE_SECTION),
+        ("heading", TYPE_HEADING),
+        ("lane", TYPE_LANE),
+        ("body", TYPE_BODY),
+        ("button", TYPE_BUTTON),
+        ("button_sm", TYPE_BUTTON_SM),
+        ("button_lg", TYPE_BUTTON_LG),
+        ("menu", TYPE_MENU),
+        ("label", TYPE_LABEL),
+        ("chip", TYPE_CHIP),
+        ("caption", TYPE_CAPTION),
+        ("eyebrow", TYPE_EYEBROW),
+        ("group", TYPE_GROUP),
+        ("tag", TYPE_TAG),
+        ("kbd", TYPE_KBD),
+    ]
+};
+
+#[test]
+fn the_type_scale_is_the_mesh_brief() {
+    let brief: [(&str, f32, f32, u16, u16, f32); 20] = [
+        ("hero", 46.0, 1.1, 700, 112, -0.035),
+        ("title", 34.0, 1.1, 700, 115, -0.02),
+        ("number", 40.0, 1.0, 700, 112, -0.04),
+        ("tile_title", 24.0, 1.2, 700, 108, 0.0),
+        ("dialog", 18.0, 1.2, 700, 108, 0.0),
+        ("section", 17.0, 1.2, 700, 108, 0.0),
+        ("heading", 16.0, 1.2, 700, 108, 0.0),
+        ("lane", 14.0, 1.2, 700, 108, 0.0),
+        ("body", 14.0, 1.5, 400, 100, 0.0),
+        ("button", 14.0, 1.2, 600, 100, 0.0),
+        ("button_sm", 13.0, 1.2, 600, 100, 0.0),
+        ("button_lg", 15.0, 1.2, 600, 100, 0.0),
+        ("menu", 13.0, 1.4, 500, 100, 0.0),
+        ("label", 13.0, 1.3, 600, 100, 0.0),
+        ("chip", 12.0, 1.2, 600, 100, 0.0),
+        ("caption", 12.0, 1.4, 400, 100, 0.0),
+        ("eyebrow", 12.0, 1.2, 600, 100, 0.04),
+        ("group", 11.0, 1.2, 600, 100, 0.06),
+        ("tag", 11.0, 1.2, 600, 100, 0.0),
+        ("kbd", 11.0, 1.0, 500, 100, 0.0),
+    ];
+    for ((n, s), (bn, size, line, weight, width, tracking)) in TYPE_ROWS.into_iter().zip(brief) {
+        assert_eq!(n, bn);
+        assert_eq!((s.size, s.line, s.weight, s.width, s.tracking), (size, line, weight, width, tracking), "{n}");
+        assert_eq!(s.upper, n == "eyebrow" || n == "group", "{n}: only eyebrows and group labels are upper case");
+    }
+    use crate::theme::*;
+    assert_eq!([T_TITLE, T_H, T_BODY, T_SM, T_LABEL, T_CAP, T_MICRO], [34.0, 16.0, 14.0, 13.0, 12.0, 12.0, 11.0]);
+    assert_eq!((EYEBROW_TRACKING, GROUP_TRACKING), (0.04, 0.06));
+    assert_eq!(type_text("Cloud", crate::tokens::TYPE_GROUP), "CLOUD");
+    assert_eq!(type_text("Your scripts", crate::tokens::TYPE_HEADING), "Your scripts");
 }
 
 #[test]

@@ -37,9 +37,9 @@ New app? Follow [`.claude/skills/ncf-app/SKILL.md`](.claude/skills/ncf-app/SKILL
 - Corners from the scale: 12 for controls and small cards, 20 for panels and menus, 28 for large cards and windows, 32 for hero tiles, pills (`R_PILL`) for buttons, chips, toggles and floating bars.
 - Soft shadows from `theme::Lift` only. Floating chrome (`ui::pill_bar`, popovers, the header on the web) is drawn frost: the `glass` fill, a `glass_line` hairline and a float shadow. The desktop cannot blur; the web may use `backdrop-filter`.
 - The window background is the wallpaper (`chrome::backdrop`). The dark cast adds a coral glow in the top-left corner, the same glow as the app icon.
-- Display type is Bricolage Grotesque 800, sentence case, tracked -0.045em, for page titles, big numbers and giant words, 26 px and up. Headings below that use the heading cut of the same face.
-- UI and body text are Plus Jakarta Sans (600 for controls, 400 for running text).
-- Labels and readouts (`ui::hud`, `theme::font_hud`) are the Plus Jakarta Sans label cut: weight 560, tabular figures, sentence case, no tracking, in `text-2` or `text-3`. Eyebrows (`ui::eyebrow`, and `ui::section` for group headings) are Jakarta 700 in upper case at 0.06em, and they are the only capitals in the interface. JetBrains Mono is for keycaps and code only.
+- Display type is Mona Sans wide (112%) 700, sentence case, tracked -0.035em, for page titles, big numbers and the hero greeting, 24 px and up. Headings below that use the 108% wide cut at 700 with no tracking. The type scale is `tokens::TYPE_*`.
+- UI and body text are Mona Sans at normal width (600 for buttons and labels, 500 for menus, 400 for running text). Figures are tabular in every cut.
+- Labels and readouts (`ui::hud`, `theme::font_hud`) are Mona Sans 500: sentence case, no tracking, in `text-2` or `text-3`. Eyebrows (`ui::eyebrow`) are 600 in upper case at +0.04em and sidebar group labels are 600 in upper case at +0.06em; they are the only capitals in the interface. Keycaps are Mona Sans 500 at 11 px; there is no mono face.
 - Glass is for chrome that floats (sidebars, toolbar and status pills, the search trigger, segmented tabs). Anything a person reads or works on is a solid tile.
 - Sentence case for buttons, labels and body copy. Verbs first on buttons.
 - Every interactive element has a focus ring: 2 px `focus` (ink in light, white in dark), offset 2 px, following the element's corners.

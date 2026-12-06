@@ -732,7 +732,7 @@ pub fn elide_to_width(ctx: &egui::Context, text: &str, font: egui::FontId, track
 
 fn text_width(ui: &egui::Ui, s: &str) -> f32 {
     ui.painter()
-        .layout_no_wrap(s.to_string(), theme::font_mono(theme::T_CAP), Color32::WHITE)
+        .layout_no_wrap(s.to_string(), theme::font_med(theme::T_MICRO), Color32::WHITE)
         .rect
         .width()
 }
