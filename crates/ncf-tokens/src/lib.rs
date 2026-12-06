@@ -10,7 +10,18 @@ pub const COLOR_NAMES: &[&str] = &[
     "ok_text", "ok_soft", "info_soft", "info_text", "paper", "paper_text", "paper_text_2",
 ];
 
-pub const LISTS: [(&str, usize); 6] = [("groups", 6), ("brights", 6), ("tag_soft", 3), ("tag_text", 3), ("avatars", 4), ("mesh", 5)];
+pub const LISTS: [(&str, usize); 10] = [
+    ("groups", 6),
+    ("brights", 6),
+    ("tag_soft", 3),
+    ("tag_text", 3),
+    ("avatars", 4),
+    ("mesh", 5),
+    ("cover_base", 3),
+    ("cover_a", 3),
+    ("cover_b", 3),
+    ("mark", 3),
+];
 
 pub const BRIGHT_NAMES: [&str; 6] = ["coral", "lilac", "sun", "sky", "mint", "rose"];
 
@@ -349,7 +360,7 @@ fn css_colors(t: &Tokens, cast: &str, o: &mut String) -> Result<(), String> {
     for (i, g) in t.groups(cast)?.into_iter().enumerate() {
         writeln!(o, "  --group-{}: {};", i + 1, css_color(g)).unwrap();
     }
-    for (list, prefix, first) in [("tag_soft", "tag-soft", 1), ("tag_text", "tag-text", 1), ("avatars", "avatar", 1), ("mesh", "mesh", 0)] {
+    for (list, prefix, first) in [("tag_soft", "tag-soft", 1), ("tag_text", "tag-text", 1), ("avatars", "avatar", 1), ("mesh", "mesh", 0), ("cover_base", "cover-base", 1), ("cover_a", "cover-a", 1), ("cover_b", "cover-b", 1), ("mark", "mark", 0)] {
         for (i, c) in t.list(cast, list)?.into_iter().enumerate() {
             writeln!(o, "  --{prefix}-{}: {};", i + first, css_color(c)).unwrap();
         }

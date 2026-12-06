@@ -121,7 +121,7 @@ impl Updater {
         });
         if let Some(image) = image {
             let colours = colours(&image);
-            let saved = save_png(&path, &image);
+            let saved = crate::theme::write_png(&path, &image);
             work::log(&self.plan, &format!("updater window drawn: {colours} colours, {}x{}{}", image.size[0], image.size[1], saved.err().map(|e| format!(", not saved: {e}")).unwrap_or_default()));
             self.shot = None;
             return;
@@ -307,16 +307,6 @@ pub fn colours(image: &egui::ColorImage) -> usize {
         }
     }
     seen.len()
-}
-
-fn save_png(path: &std::path::Path, image: &egui::ColorImage) -> Result<(), String> {
-    let file = std::fs::File::create(path).map_err(|e| e.to_string())?;
-    let mut encoder = png::Encoder::new(std::io::BufWriter::new(file), image.size[0] as u32, image.size[1] as u32);
-    encoder.set_color(png::ColorType::Rgba);
-    encoder.set_depth(png::BitDepth::Eight);
-    let mut writer = encoder.write_header().map_err(|e| e.to_string())?;
-    let bytes: Vec<u8> = image.pixels.iter().flat_map(|c| c.to_srgba_unmultiplied()).collect();
-    writer.write_image_data(&bytes).map_err(|e| e.to_string())
 }
 
 const BAR_H: f32 = 6.0;

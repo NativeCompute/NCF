@@ -76,6 +76,10 @@ tag_soft = ["#8b7cff2e", "#ffc44026", "#ff785a26"]
 tag_text = ["#bdb3ff", "#ffd57e", "#ffab95"]
 avatars = ["#6e56ff", "#c93b60", "#1478b0", "#b0541a"]
 mesh = ["#140b26", "#ff5f3d", "#b23cff", "#2f6bff", "#ff3d8b"]
+cover_base = ["#2f6bff", "#1b1033", "#0b1b33"]
+cover_a = ["#ff6a3d", "#ff3d8b", "#22d3a6"]
+cover_b = ["#a855f7", "#2f6bff", "#2f6bff"]
+mark = ["#a855f7", "#ff6a3d", "#2f6bff"]
 
 [color.light]
 void = "#f4f4f5"
@@ -151,6 +155,10 @@ tag_soft = ["#eeebff", "#fff3d6", "#ffe8e1"]
 tag_text = ["#4c3fc4", "#7d5300", "#a63a1a"]
 avatars = ["#6e56ff", "#c93b60", "#1478b0", "#b0541a"]
 mesh = ["#1b1033", "#ff6a3d", "#a855f7", "#2f6bff", "#ff3d8b"]
+cover_base = ["#2f6bff", "#1b1033", "#0b1b33"]
+cover_a = ["#ff6a3d", "#ff3d8b", "#22d3a6"]
+cover_b = ["#a855f7", "#2f6bff", "#2f6bff"]
+mark = ["#a855f7", "#ff6a3d", "#2f6bff"]
 
 [font.display]
 family = "Mona Sans"

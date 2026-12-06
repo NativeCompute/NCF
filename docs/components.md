@@ -141,6 +141,47 @@ if self.open {
 
 ---
 
+## Mesh and grain
+
+![Colour](shots/colour-dark.png)
+
+Colour is light, not paint: it appears only as the mesh, and only on the hero, covers, the app mark, empty states, progress bars and the selected-row marker. Apps call these and never build gradients themselves.
+
+| Component | Rust | Use when |
+|---|---|---|
+| Hero | `theme::mesh(painter, rect, theme::R_LG, MeshKind::Hero)`, then the eyebrow, greeting and body in #FAFAFA at 75%, 100% and 86% | The one big greeting at the top of a home screen. Radius 18, padding 34, at least 250 tall. |
+| Cover | `theme::mesh(painter, rect, theme::R_XS, theme::cover_for(id))`, 40×52, with a white 700 initial at 18 | An item in a list. `cover_for` hashes the id, so an item keeps its cover. |
+| App mark | `theme::mesh(painter, rect, 7.0, MeshKind::Mark)`, 22×22 | The mark in the title bar. |
+| Empty state | `theme::mesh(painter, rect, theme::R_MD, MeshKind::Empty)` and a 1px `line` border | Behind an empty list or screen. It is drawn on `deep`, the tile surface. |
+| Progress | `theme::gradient_bar(painter, rect, fraction)`, 8 tall | Progress through a piece of work. |
+| Selected marker | `theme::marker(painter, rect)`, 24×24, with a white 700 number at 11 | The number badge of the selected row. |
+
+**How it is drawn:**
+- `theme::mesh_image(kind, size_px, ppp, &pal)` renders a mesh on the CPU:
+  - blobs as CSS-style radial gradients sized to the farthest corner;
+  - the hero's legibility scrim;
+  - the grain, baked in with the overlay formula.
+
+  It blends in sRGB, as the browser draws the concept.
+- `theme::mesh` uploads the result as a texture and keeps it until its key changes. The key is the kind, the size rounded up to 8 px, the cast and the display scale. Textures unused for 300 frames are dropped.
+- `theme::grain()` is a fixed, tileable 256 px tile (two texels per point) of three-octave gradient noise at 0.85 cycles per point. It is mapped to alpha `1.4n − 0.35`, as in the concept.
+
+The tests check that:
+- hero text reads at 4.5:1 in both casts;
+- moving the mouse makes no texture;
+- the grain never changes.
+
+**Compare with the reference.** `tools/compare.sh` puts our image beside a reference crop, writes a difference image, and prints the RMSE after an optional blur:
+
+```sh
+cargo run -p ncf-gallery -- --write-mesh /tmp/mesh
+tools/compare.sh /tmp/mesh/hero-light.png docs/reference/home-light.png /tmp/hero.png --ours-crop 1276x500+960+0 --ref-crop 1276x500+1482+162 --blur 3
+```
+
+That crop is the right-hand part of the hero, which has no text. The whole hero is at `2236x500+522+162` in `home-*.png`, and the covers are 80×104 at x 588 (y 1244, 1400 and 1556).
+
+---
+
 ## Notices and confirmation
 
 Notices are pills: a lifted surface with a dot of their tone colour, a label in that colour (Done, Note, Warning, Error) and the message. They stack at the bottom centre and leave on their own. Confirmations are a rounded surface in the centre over a scrim, with a tone dot and eyebrow, the title, the body, and a primary and a ghost button (the primary is the danger pill for anything that deletes); they wait for an answer.

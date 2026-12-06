@@ -1108,3 +1108,116 @@ fn the_prompt_draws_update_art_and_offers_read_more() {
     assert!(ctx.data(|d| d.get_temp::<egui::TextureHandle>(egui::Id::new(("ncf-update-art", "3.1.0".to_string(), 320usize, 160usize)))).is_some(), "the banner was uploaded once");
     let _ = Choice::Open(String::new());
 }
+
+fn luminance(c: [f32; 3]) -> f32 {
+    let l = |v: f32| if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) };
+    0.2126 * l(c[0]) + 0.7152 * l(c[1]) + 0.0722 * l(c[2])
+}
+
+fn worst_contrast(image: &egui::ColorImage, ppp: f32, area: egui::Rect, text_alpha: f32) -> f32 {
+    let text = 250.0 / 255.0;
+    let mut worst = f32::MAX;
+    for y in (area.top() * ppp) as usize..(area.bottom() * ppp) as usize {
+        for x in (area.left() * ppp) as usize..(area.right() * ppp) as usize {
+            let c = image.pixels[y * image.size[0] + x];
+            let bg = [c.r() as f32 / 255.0, c.g() as f32 / 255.0, c.b() as f32 / 255.0];
+            let fg = bg.map(|b| b + (text - b) * text_alpha);
+            let (a, b) = (luminance(fg), luminance(bg));
+            worst = worst.min((a.max(b) + 0.05) / (a.min(b) + 0.05));
+        }
+    }
+    worst
+}
+
+#[test]
+fn hero_text_reads_on_the_mesh_in_both_casts() {
+    let rect = |x0: f32, y0: f32, x1: f32, y1: f32| egui::Rect::from_min_max(pos2(x0, y0), pos2(x1, y1));
+    for dark in [false, true] {
+        let image = theme::mesh_image(theme::MeshKind::Hero, [1118 * 2, 250 * 2], 2.0, &theme::palette(dark));
+        let greeting = worst_contrast(&image, 2.0, rect(34.0, 74.0, 466.0, 119.0), 1.0);
+        assert!(greeting >= 4.5, "dark {dark}: the greeting is {greeting:.2}:1 on the hero");
+        let eyebrow = worst_contrast(&image, 2.0, rect(34.0, 44.0, 185.0, 56.0), 0.75);
+        assert!(eyebrow >= 4.5, "dark {dark}: the eyebrow is {eyebrow:.2}:1 on the hero");
+        let body = worst_contrast(&image, 2.0, rect(34.0, 133.0, 392.0, 147.0), 0.86);
+        assert!(body >= 4.5, "dark {dark}: the body line is {body:.2}:1 on the hero");
+    }
+}
+
+#[test]
+fn moving_the_mouse_never_makes_a_mesh_texture() {
+    let _g = lock();
+    let mut h = Harness::new(900.0, 600.0);
+    let draw = |ctx: &egui::Context| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            let painter = ui.painter();
+            theme::mesh(painter, egui::Rect::from_min_size(pos2(10.0, 10.0), egui::vec2(700.0, 250.0)), theme::R_LG, theme::MeshKind::Hero);
+            for i in 0..5 {
+                let at = pos2(10.0 + i as f32 * 50.0, 280.0);
+                theme::mesh(painter, egui::Rect::from_min_size(at, egui::vec2(40.0, 52.0)), theme::R_XS, theme::cover_for(&format!("item {i}")));
+            }
+            theme::mesh(painter, egui::Rect::from_min_size(pos2(10.0, 350.0), egui::vec2(22.0, 22.0)), 7.0, theme::MeshKind::Mark);
+            theme::mesh(painter, egui::Rect::from_min_size(pos2(300.0, 350.0), egui::vec2(360.0, 170.0)), theme::R_MD, theme::MeshKind::Empty);
+            theme::gradient_bar(painter, egui::Rect::from_min_size(pos2(10.0, 540.0), egui::vec2(240.0, 8.0)), 0.6);
+        });
+    };
+    let count = |h: &Harness| h.ctx.tex_manager().read().num_allocated();
+    theme::set_palette(false);
+    h.frames(2, draw);
+    let settled = count(&h);
+    for i in 0..20 {
+        h.run_with(vec![egui::Event::PointerMoved(pos2(20.0 + i as f32 * 30.0, 100.0 + i as f32 * 12.0))], draw);
+    }
+    assert_eq!(count(&h), settled, "moving the mouse made a texture");
+    theme::set_palette(true);
+    h.frames(2, draw);
+    let both = count(&h);
+    assert!(both > settled, "the other cast draws its own mesh");
+    theme::set_palette(false);
+    h.frames(2, draw);
+    assert_eq!(count(&h), both, "switching back reuses the first cast's textures");
+}
+
+#[test]
+fn the_grain_is_fixed_seamless_and_as_strong_as_the_concept() {
+    let tile = theme::grain();
+    let n = crate::mesh::GRAIN_TILE * crate::mesh::GRAIN_DENSITY;
+    assert_eq!(tile.len(), n * n);
+    let sum: u64 = tile.iter().map(|&v| v as u64).sum();
+    let mixed = tile.iter().enumerate().fold(0u64, |h, (i, &v)| h.wrapping_mul(31).wrapping_add(v as u64 ^ i as u64));
+    assert_eq!((sum, mixed), GRAIN_PRINT, "the grain tile changed");
+    let mean = sum as f32 / (n * n) as f32 / 255.0;
+    assert!((0.25..=0.45).contains(&mean), "mean grain alpha is {mean:.3}");
+    let step = |a: usize, b: usize| (0..n).map(|y| (tile[y * n + a] as f32 - tile[y * n + b] as f32).abs()).sum::<f32>() / n as f32;
+    let seam = step(n - 1, 0);
+    let inside = step(n / 2, n / 2 + 1);
+    assert!(seam < inside * 1.5 && seam > inside * 0.5, "the wrap is a seam: {seam:.1} against {inside:.1}");
+}
+
+const GRAIN_PRINT: (u64, u64) = (23460721, 1130381366697798187);
+
+#[test]
+fn mesh_corners_are_rounded_and_covers_are_stable() {
+    use eframe::epaint::{tessellator::Tessellator, Mesh, TessellationOptions};
+    let rect = egui::Rect::from_min_size(pos2(0.0, 0.0), egui::vec2(200.0, 100.0));
+    let shape = crate::mesh::textured_shape(rect, 18.0, egui::TextureId::Managed(7));
+    let mut t = Tessellator::new(1.0, TessellationOptions::default(), [1, 1], Vec::new());
+    let mut mesh = Mesh::default();
+    t.tessellate_rect(&shape, &mut mesh);
+    assert_eq!(mesh.texture_id, egui::TextureId::Managed(7));
+    for v in &mesh.vertices {
+        let corner = [rect.left_top(), rect.right_top(), rect.left_bottom(), rect.right_bottom()].iter().map(|c| c.distance(v.pos)).fold(f32::MAX, f32::min);
+        assert!(corner > 4.0, "a vertex sits in a square corner at {:?}", v.pos);
+        assert!((-0.01..=1.01).contains(&v.uv.x) && (-0.01..=1.01).contains(&v.uv.y), "the texture reaches past the shape: {:?}", v.uv);
+    }
+    assert_eq!(theme::cover_for("crossfire"), theme::cover_for("crossfire"));
+    assert_eq!([theme::cover_for(""), theme::cover_for("a"), theme::cover_for("The Long Night")], COVER_PRINT);
+    let mut seen = [0; crate::mesh::COVERS];
+    for i in 0..60 {
+        if let theme::MeshKind::Cover(k) = theme::cover_for(&format!("script {i}")) {
+            seen[k] += 1;
+        }
+    }
+    assert!(seen.iter().all(|&n| n >= 10), "covers spread: {seen:?}");
+}
+
+const COVER_PRINT: [theme::MeshKind; 3] = [theme::MeshKind::Cover(1), theme::MeshKind::Cover(1), theme::MeshKind::Cover(2)];

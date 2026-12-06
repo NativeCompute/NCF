@@ -381,7 +381,65 @@ impl Gallery {
         });
     }
 
+    fn mesh_blocks(&mut self, ui: &mut egui::Ui) {
+        let p = pal();
+        block(ui, "Hero", "theme::mesh(painter, rect, 18.0, MeshKind::Hero)", |ui| {
+            let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 250.0), Sense::hover());
+            theme::mesh(ui.painter(), rect, theme::R_LG, MeshKind::Hero);
+            let white = |a: f32| theme::wash(egui::Color32::from_rgb(0xfa, 0xfa, 0xfa), (a * 255.0).round() as u8);
+            let ctx = ui.ctx();
+            let rows = [
+                (theme::type_galley(ctx, "This week", tokens::TYPE_EYEBROW, white(0.75)), 10.0),
+                (theme::type_galley(ctx, "Good evening", tokens::TYPE_HERO, white(1.0)), 12.0),
+                (theme::type_galley(ctx, "Colour lives only in the mesh: heroes, covers, the mark and empty states.", tokens::TYPE_BODY, white(0.86)), 0.0),
+            ];
+            let total: f32 = rows.iter().map(|(g, gap)| g.size().y + gap).sum();
+            let mut y = rect.center().y - total * 0.5;
+            for (g, gap) in rows {
+                let h = g.size().y;
+                ui.painter().galley(Pos2::new(rect.left() + 34.0, y), g, p.text);
+                y += h + gap;
+            }
+        });
+        block(ui, "Covers and mark", "theme::mesh(…, MeshKind::Cover(i)) · theme::cover_for(id) · MeshKind::Mark", |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 12.0;
+                for (i, letter) in ["C", "L", "H"].iter().enumerate() {
+                    let (rect, _) = ui.allocate_exact_size(Vec2::new(40.0, 52.0), Sense::hover());
+                    theme::mesh(ui.painter(), rect, theme::R_XS, MeshKind::Cover(i));
+                    ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, *letter, theme::font_heading(18.0), egui::Color32::WHITE);
+                }
+                ui.add_space(12.0);
+                let (rect, _) = ui.allocate_exact_size(Vec2::new(22.0, 22.0), Sense::hover());
+                theme::mesh(ui.painter(), rect, 7.0, MeshKind::Mark);
+            });
+        });
+        block(ui, "Progress and marker", "theme::gradient_bar(painter, rect, fraction) · theme::marker(painter, rect)", |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 18.0;
+                for f in [0.3, 0.6] {
+                    let (rect, _) = ui.allocate_exact_size(Vec2::new(240.0, 8.0), Sense::hover());
+                    theme::gradient_bar(ui.painter(), rect, f);
+                }
+                let (rect, _) = ui.allocate_exact_size(Vec2::new(24.0, 24.0), Sense::hover());
+                theme::marker(ui.painter(), rect);
+                ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "07", theme::font_bold(11.0), egui::Color32::WHITE);
+            });
+        });
+        block(ui, "Empty state", "theme::mesh(painter, rect, 12.0, MeshKind::Empty)", |ui| {
+            let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width().min(420.0), 170.0), Sense::hover());
+            theme::mesh(ui.painter(), rect, theme::R_MD, MeshKind::Empty);
+            ui.painter().rect_stroke(rect.shrink(0.5), egui::Rounding::same(theme::R_MD), Stroke::new(1.0_f32, p.line));
+            let chip = Rect::from_center_size(Pos2::new(rect.center().x, rect.top() + 26.0 + 23.0), Vec2::splat(46.0));
+            ui.painter().rect_filled(chip, egui::Rounding::same(14.0), p.signal_soft);
+            ncf::icons::draw(ui.painter(), chip.shrink(13.0), Icon::Folder, p.signal_hi);
+            ui.painter().text(Pos2::new(rect.center().x, chip.bottom() + 22.0), egui::Align2::CENTER_CENTER, "Nothing here yet", theme::font_heading(16.0), p.text);
+            ui.painter().text(Pos2::new(rect.center().x, chip.bottom() + 46.0), egui::Align2::CENTER_CENTER, "New items show up here.", theme::font(13.0), p.text_2);
+        });
+    }
+
     fn colour_page(&mut self, ui: &mut egui::Ui) {
+        self.mesh_blocks(ui);
         let p = pal();
         block(ui, "Tokens", "pal().void, pal().signal, …", |ui| {
             let named = p.colors.named();
@@ -576,8 +634,30 @@ impl Gallery {
     }
 }
 
+fn write_mesh(dir: &std::path::Path) -> Result<(), String> {
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    for dark in [false, true] {
+        let p = theme::palette(dark);
+        let cast = if dark { "dark" } else { "light" };
+        let mut shots = vec![("hero".to_string(), MeshKind::Hero, [1118, 250]), ("mark".to_string(), MeshKind::Mark, [22, 22]), ("empty".to_string(), MeshKind::Empty, [420, 170])];
+        shots.extend((0..ncf::mesh::COVERS).map(|i| (format!("cover{}", i + 1), MeshKind::Cover(i), [40, 52])));
+        for (name, kind, [w, h]) in shots {
+            let image = theme::mesh_image(kind, [w * 2, h * 2], 2.0, &p);
+            theme::write_png(&dir.join(format!("{name}-{cast}.png")), &image)?;
+        }
+    }
+    Ok(())
+}
+
 fn main() -> ncf::eframe::Result<()> {
     let args: Vec<String> = std::env::args().collect();
+    if let Some(dir) = args.iter().position(|a| a == "--write-mesh").and_then(|i| args.get(i + 1)) {
+        if let Err(e) = write_mesh(std::path::Path::new(dir)) {
+            eprintln!("could not write the mesh images: {e}");
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
     let mut shell = Shell::new(INFO);
     if args.iter().any(|a| a == "--light") {
         shell.look.set_appearance(ncf::settings::Appearance::Light);

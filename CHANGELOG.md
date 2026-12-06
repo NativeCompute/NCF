@@ -36,6 +36,32 @@ The Mesh & Grain look, built on the `ncf-mesh` branch from v0.5.1. This branch i
 - **Keycaps are Mona Sans 500 at 11.** `keys::keycap` and the shortcut hint in `ui` use `font_med(T_MICRO)`. `FontFamily::Monospace` and `theme::font_mono` now give Mona Sans 500.
 - The release gallery binary grew by about 79 KB (10.94 MB to 11.02 MB). The Mona cuts keep about 20,000 kerning pairs each, including Latin Extended-A, which is more than the old faces had.
 
+### Mesh and grain
+
+- **`theme::mesh(painter, rect, radius, MeshKind)`** draws the brief's mesh fills:
+  - `Hero`: four blobs over `m0`, the legibility scrim and grain;
+  - `Cover(i)`: three fixed covers, picked by `theme::cover_for(id)`;
+  - `Mark`;
+  - `Empty`: two soft washes on `deep`.
+- **Rendering:** each mesh is rendered on the CPU by `theme::mesh_image`, at the display's own resolution, with the grain baked in by the overlay formula.
+  - It blends in sRGB, as the browser does, so it matches the concept. This was the owner's choice over the brief's linear-light line.
+  - Textures are cached by kind, size (rounded up to 8 px), cast and display scale, and dropped after 300 unused frames.
+  - The hero takes about 34 ms at 2× in a release build, and it only re-renders when its key changes.
+- **`theme::grain()`** is a fixed, tileable noise tile, matching the concept's `feTurbulence` grain (0.85, three octaves, alpha `1.4n − 0.35`).
+- **`theme::gradient_bar(painter, rect, fraction)`** draws a progress bar: a `sunken` pill track with an `m3 → m2 → m4 → m1` fill.
+- **`theme::marker(painter, rect)`** draws the selected-row badge, `m1 → m2` at 135°.
+- **`theme::write_png`** writes a `ColorImage` to a file. The update art uses it too.
+- **New colour lists** `cover_base`, `cover_a`, `cover_b` and `mark`, the same in both casts. CSS gets `--cover-base-N` and the like.
+- **`tools/compare.sh`** puts a shot beside a reference crop with a difference image and an RMSE. `ncf-gallery --write-mesh <dir>` writes the mesh fills at 2× for it.
+- **Gallery:** the Colour page opens with the hero, covers, the mark, progress bars, the marker and an empty state.
+- **Tests:**
+  - hero text reads at 4.5:1 or more in both casts: the greeting, the eyebrow at 75% white and the body line at 86% white;
+  - moving the mouse makes no texture, and a cast switch back reuses the cached ones;
+  - the grain tile is fixed, seamless and as strong as the concept's;
+  - rounded meshes put no texture in their corners;
+  - `cover_for` is stable and spreads across the three covers;
+  - white initials reach 3:1 on every cover.
+
 ### Contrast changes from the reference
 
 Each was moved to the nearest value that passes.

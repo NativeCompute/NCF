@@ -99,6 +99,10 @@ pub struct Colors {
     pub tag_text: [Color32; 3],
     pub avatars: [Color32; 4],
     pub mesh: [Color32; 5],
+    pub cover_base: [Color32; 3],
+    pub cover_a: [Color32; 3],
+    pub cover_b: [Color32; 3],
+    pub mark: [Color32; 3],
     pub shadows: Shadows,
 }
 
@@ -283,6 +287,26 @@ pub const DARK: Colors = Colors {
         Color32::from_rgb(47, 107, 255),
         Color32::from_rgb(255, 61, 139),
     ],
+    cover_base: [
+        Color32::from_rgb(47, 107, 255),
+        Color32::from_rgb(27, 16, 51),
+        Color32::from_rgb(11, 27, 51),
+    ],
+    cover_a: [
+        Color32::from_rgb(255, 106, 61),
+        Color32::from_rgb(255, 61, 139),
+        Color32::from_rgb(34, 211, 166),
+    ],
+    cover_b: [
+        Color32::from_rgb(168, 85, 247),
+        Color32::from_rgb(47, 107, 255),
+        Color32::from_rgb(47, 107, 255),
+    ],
+    mark: [
+        Color32::from_rgb(168, 85, 247),
+        Color32::from_rgb(255, 106, 61),
+        Color32::from_rgb(47, 107, 255),
+    ],
     shadows: Shadows {
         rest: [ShadowLayer { x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 77) }, ShadowLayer { x: 0.0, y: 0.0, blur: 0.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 0) }],
         float: [ShadowLayer { x: 0.0, y: 12.0, blur: 30.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 115) }, ShadowLayer { x: 0.0, y: 0.0, blur: 0.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 0) }],
@@ -400,6 +424,26 @@ pub const LIGHT: Colors = Colors {
         Color32::from_rgb(168, 85, 247),
         Color32::from_rgb(47, 107, 255),
         Color32::from_rgb(255, 61, 139),
+    ],
+    cover_base: [
+        Color32::from_rgb(47, 107, 255),
+        Color32::from_rgb(27, 16, 51),
+        Color32::from_rgb(11, 27, 51),
+    ],
+    cover_a: [
+        Color32::from_rgb(255, 106, 61),
+        Color32::from_rgb(255, 61, 139),
+        Color32::from_rgb(34, 211, 166),
+    ],
+    cover_b: [
+        Color32::from_rgb(168, 85, 247),
+        Color32::from_rgb(47, 107, 255),
+        Color32::from_rgb(47, 107, 255),
+    ],
+    mark: [
+        Color32::from_rgb(168, 85, 247),
+        Color32::from_rgb(255, 106, 61),
+        Color32::from_rgb(47, 107, 255),
     ],
     shadows: Shadows {
         rest: [ShadowLayer { x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: Color32::from_rgba_premultiplied(1, 1, 2, 13) }, ShadowLayer { x: 0.0, y: 0.0, blur: 0.0, spread: 0.0, color: Color32::from_rgba_premultiplied(0, 0, 0, 0) }],

@@ -9,6 +9,7 @@ pub mod icon;
 pub mod icons;
 pub mod keys;
 pub mod mark;
+pub mod mesh;
 pub mod os;
 pub mod settings;
 pub mod splash;
@@ -85,7 +86,7 @@ pub mod prelude {
     pub use crate::alerts::{Deck, Tone};
     pub use crate::icons::Icon;
     pub use crate::mark::{line, slab, AppMark, Ink, Part};
-    pub use crate::theme::{self, pal};
+    pub use crate::theme::{self, pal, MeshKind};
     pub use crate::{anim, ui, AppInfo};
     #[cfg(not(target_arch = "wasm32"))]
     pub use crate::app::{NcfApp, Shell};

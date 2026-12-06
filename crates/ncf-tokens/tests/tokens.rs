@@ -154,3 +154,14 @@ fn every_shadow_has_one_or_two_layers_in_both_casts() {
         }
     }
 }
+
+#[test]
+fn covers_and_the_mark_are_the_same_in_both_casts_and_carry_white_initials() {
+    let t = load();
+    for list in ["cover_base", "cover_a", "cover_b", "mark"] {
+        assert_eq!(t.list("dark", list).unwrap(), t.list("light", list).unwrap(), "{list} is the same in both casts");
+    }
+    for (i, base) in t.list("light", "cover_base").unwrap().into_iter().enumerate() {
+        need("both", &format!("white 700 initials on cover {i}"), WHITE, base, 3.0);
+    }
+}

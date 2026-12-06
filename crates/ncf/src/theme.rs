@@ -4,6 +4,8 @@ use eframe::egui::{self, Color32, FontData, FontDefinitions, FontFamily, Margin,
 
 use crate::tokens::{self, Colors};
 
+pub use crate::mesh::{cover_for, gradient_bar, grain, marker, mesh, mesh_image, write_png, MeshKind};
+
 // palette here---
 
 #[derive(Clone, Copy, Debug, PartialEq)]
