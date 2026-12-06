@@ -1,0 +1,750 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Blackline Mesh</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,300..900&family=Courier+Prime:wght@400;700&display=swap">
+
+<style>
+:root{--focus:#6E56FF;--hover:#F4F4F5;--nav-on:#F4F4F5;--nav-on-text:#09090B;--menu-bg:#FFFFFF;--field:#FFFFFF;--switch-off:#D4D4D8;--tooltip:#09090B;--tooltip-text:#F4F4F5;--av0:#6E56FF;--av1:#C93B60;--av2:#1478B0;--av3:#B0541A;--cv1:radial-gradient(at 20% 20%,#FF6A3D,transparent 60%),radial-gradient(at 80% 80%,#A855F7,transparent 60%),#2F6BFF;--cv2:radial-gradient(at 80% 10%,#FF3D8B,transparent 60%),radial-gradient(at 10% 90%,#2F6BFF,transparent 60%),#1B1033;--cv3:radial-gradient(at 30% 80%,#22D3A6,transparent 60%),radial-gradient(at 90% 10%,#2F6BFF,transparent 60%),#0B1B33;--l1:#FF3D8B;--l2:#6E56FF;--l3:#FF6A3D;--lane-bg:#F4F4F5;--card-bg:#FFFFFF;--win-bg:#FFFFFF;--win-line:#E4E4E7;--titlebar:#FAFAFA;--side-bg:#FAFAFA;--stage-bg:#FFFFFF;--toolbar-bg:#FFFFFF;--desk:#F4F4F5;--paper:#FFFFFF;--paper-text:#17181C;--paper-text-2:#5A606C;--mark:radial-gradient(at 20% 20%,#FF6A3D,transparent 60%),radial-gradient(at 80% 80%,#2F6BFF,transparent 60%),#A855F7;--dialog-bg:#FFFFFF;--toast-bg:#09090B;--toast-text:#F4F4F5;--seg-on:#FFFFFF;--btn-shadow:0 1px 2px rgba(0,0,0,.2);--shadow-1:0 1px 2px rgba(16,24,40,.05);--shadow-2:0 10px 30px rgba(16,24,40,.12);--shadow-3:0 24px 70px rgba(16,24,40,.22);--shadow-win:0 30px 80px rgba(0,0,0,.08);--shadow-page:0 1px 3px rgba(16,24,40,.07), 0 12px 32px rgba(16,24,40,.06);--seg-shadow:0 1px 2px rgba(16,24,40,.1), 0 0 0 1px rgba(16,24,40,.04);--scrim:rgba(16,18,24,.32);--danger:#D63339;--danger-text:#B0222A;--danger-soft:#FDECEC;--ok:#22985F;--ok-soft:#E3F5EC;--ok-text:#1A7148;--blue-soft:#E7EFFF;--blue-text:#2148B8;--night-soft:#EEEBFF;--night-text:#4C3FC4;--day-soft:#FFF3D6;--day-text:#7D5300;--dawn-soft:#FFE8E1;--dawn-text:#A63A1A;--bg:#F4F4F5;--surface:#FFFFFF;--surface-2:#FFFFFF;--sunken:#F4F4F5;--line:#E4E4E7;--line-strong:#D4D4D8;--text:#09090B;--text-2:#52525B;--text-3:#62626A;--accent:#09090B;--accent-hover:#27272A;--on-accent:#FAFAFA;--accent-soft:#F4F4F5;--accent-text:#09090B;--m0:#1B1033;--m1:#FF6A3D;--m2:#A855F7;--m3:#2F6BFF;--m4:#FF3D8B;--font-ui:'Mona Sans', system-ui, sans-serif;--font-display:'Mona Sans', system-ui, sans-serif;--font-script:'Courier Prime','Courier New',monospace;--r-btn:10px;--r-seg:12px;--r-input:10px;--r-item:8px;--r-md:12px;--r-lg:18px;--r-xl:22px;--r-win:20px;--r-page:10px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--focus:#9D8CFF;--hover:#0C0C0E;--nav-on:rgba(255,255,255,.08);--nav-on-text:#FFFFFF;--menu-bg:#18181B;--field:#0C0C0E;--switch-off:#34343A;--tooltip:#FAFAFA;--tooltip-text:#09090B;--av0:#6E56FF;--av1:#C93B60;--av2:#1478B0;--av3:#B0541A;--cv1:radial-gradient(at 20% 20%,#FF6A3D,transparent 60%),radial-gradient(at 80% 80%,#A855F7,transparent 60%),#2F6BFF;--cv2:radial-gradient(at 80% 10%,#FF3D8B,transparent 60%),radial-gradient(at 10% 90%,#2F6BFF,transparent 60%),#1B1033;--cv3:radial-gradient(at 30% 80%,#22D3A6,transparent 60%),radial-gradient(at 90% 10%,#2F6BFF,transparent 60%),#0B1B33;--l1:#FF5C9E;--l2:#9D8CFF;--l3:#FF8A5C;--lane-bg:#0C0C0E;--card-bg:#18181B;--win-bg:#09090B;--win-line:#232327;--titlebar:#09090B;--side-bg:#09090B;--stage-bg:#09090B;--toolbar-bg:#09090B;--desk:#0C0C0E;--paper:#111113;--paper-text:#FAFAFA;--paper-text-2:#A1A1AA;--mark:radial-gradient(at 20% 20%,#FF6A3D,transparent 60%),radial-gradient(at 80% 80%,#2F6BFF,transparent 60%),#A855F7;--dialog-bg:#18181B;--toast-bg:#FAFAFA;--toast-text:#09090B;--seg-on:#18181B;--btn-shadow:0 0 0 1px rgba(255,255,255,.1);--shadow-1:0 1px 2px rgba(0,0,0,.3);--shadow-2:0 12px 30px rgba(0,0,0,.45);--shadow-3:0 24px 70px rgba(0,0,0,.6);--shadow-win:0 30px 80px rgba(0,0,0,.5);--shadow-page:0 1px 3px rgba(0,0,0,.4);--seg-shadow:0 1px 2px rgba(0,0,0,.4);--scrim:rgba(0,0,0,.55);--danger:#D9404A;--danger-text:#FF9295;--danger-soft:rgba(229,72,77,.16);--ok:#3DD68C;--ok-soft:rgba(61,214,140,.14);--ok-text:#74E8B4;--blue-soft:rgba(88,150,255,.17);--blue-text:#A4C4FF;--night-soft:rgba(139,124,255,.18);--night-text:#BDB3FF;--day-soft:rgba(255,196,64,.15);--day-text:#FFD57E;--dawn-soft:rgba(255,120,90,.15);--dawn-text:#FFAB95;--bg:#09090B;--surface:#111113;--surface-2:#18181B;--sunken:#0C0C0E;--line:#232327;--line-strong:#34343A;--text:#FAFAFA;--text-2:#A1A1AA;--text-3:#8B8B94;--accent:#FAFAFA;--accent-hover:#FFFFFF;--on-accent:#09090B;--accent-soft:rgba(255,255,255,.08);--accent-text:#FAFAFA;--m0:#140B26;--m1:#FF5F3D;--m2:#B23CFF;--m3:#2F6BFF;--m4:#FF3D8B;color-scheme:dark}}
+:root[data-theme="dark"]{--focus:#9D8CFF;--hover:#0C0C0E;--nav-on:rgba(255,255,255,.08);--nav-on-text:#FFFFFF;--menu-bg:#18181B;--field:#0C0C0E;--switch-off:#34343A;--tooltip:#FAFAFA;--tooltip-text:#09090B;--av0:#6E56FF;--av1:#C93B60;--av2:#1478B0;--av3:#B0541A;--cv1:radial-gradient(at 20% 20%,#FF6A3D,transparent 60%),radial-gradient(at 80% 80%,#A855F7,transparent 60%),#2F6BFF;--cv2:radial-gradient(at 80% 10%,#FF3D8B,transparent 60%),radial-gradient(at 10% 90%,#2F6BFF,transparent 60%),#1B1033;--cv3:radial-gradient(at 30% 80%,#22D3A6,transparent 60%),radial-gradient(at 90% 10%,#2F6BFF,transparent 60%),#0B1B33;--l1:#FF5C9E;--l2:#9D8CFF;--l3:#FF8A5C;--lane-bg:#0C0C0E;--card-bg:#18181B;--win-bg:#09090B;--win-line:#232327;--titlebar:#09090B;--side-bg:#09090B;--stage-bg:#09090B;--toolbar-bg:#09090B;--desk:#0C0C0E;--paper:#111113;--paper-text:#FAFAFA;--paper-text-2:#A1A1AA;--mark:radial-gradient(at 20% 20%,#FF6A3D,transparent 60%),radial-gradient(at 80% 80%,#2F6BFF,transparent 60%),#A855F7;--dialog-bg:#18181B;--toast-bg:#FAFAFA;--toast-text:#09090B;--seg-on:#18181B;--btn-shadow:0 0 0 1px rgba(255,255,255,.1);--shadow-1:0 1px 2px rgba(0,0,0,.3);--shadow-2:0 12px 30px rgba(0,0,0,.45);--shadow-3:0 24px 70px rgba(0,0,0,.6);--shadow-win:0 30px 80px rgba(0,0,0,.5);--shadow-page:0 1px 3px rgba(0,0,0,.4);--seg-shadow:0 1px 2px rgba(0,0,0,.4);--scrim:rgba(0,0,0,.55);--danger:#D9404A;--danger-text:#FF9295;--danger-soft:rgba(229,72,77,.16);--ok:#3DD68C;--ok-soft:rgba(61,214,140,.14);--ok-text:#74E8B4;--blue-soft:rgba(88,150,255,.17);--blue-text:#A4C4FF;--night-soft:rgba(139,124,255,.18);--night-text:#BDB3FF;--day-soft:rgba(255,196,64,.15);--day-text:#FFD57E;--dawn-soft:rgba(255,120,90,.15);--dawn-text:#FFAB95;--bg:#09090B;--surface:#111113;--surface-2:#18181B;--sunken:#0C0C0E;--line:#232327;--line-strong:#34343A;--text:#FAFAFA;--text-2:#A1A1AA;--text-3:#8B8B94;--accent:#FAFAFA;--accent-hover:#FFFFFF;--on-accent:#09090B;--accent-soft:rgba(255,255,255,.08);--accent-text:#FAFAFA;--m0:#140B26;--m1:#FF5F3D;--m2:#B23CFF;--m3:#2F6BFF;--m4:#FF3D8B;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.5 var(--font-ui);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.proto{max-width:1440px;margin:0 auto;padding-block:28px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px;position:relative;z-index:1}
+.proto-bar{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.proto-eyebrow{font:600 12px/1.2 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.proto-name{font:700 34px/1.1 var(--font-display);margin:6px 0 4px;letter-spacing:-.02em;text-wrap:balance}
+.proto-sub{margin:0;color:var(--text-2);max-width:70ch}
+.proto-nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.proto-foot{color:var(--text-3);font-size:13px;margin:0;max-width:90ch}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+kbd{font:500 11px/1 var(--font-ui);padding:3px 6px;border-radius:6px;background:var(--sunken);color:var(--text-2);border:1px solid var(--line);white-space:nowrap}
+b{font-weight:600}
+small{color:var(--text-3);font-size:12px}
+.muted{color:var(--text-2);margin:0}
+.eyebrow{font:600 12px/1.2 var(--font-ui);letter-spacing:.04em;text-transform:uppercase;color:var(--text-3);margin:0}
+.row{display:flex;align-items:center}.gap{gap:10px}.wrap{flex-wrap:wrap}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 16px;border-radius:var(--r-btn);border:1px solid transparent;font:600 14px/1 var(--font-ui);cursor:pointer;color:var(--text);background:none;transition:background .15s,box-shadow .15s,transform .1s,border-color .15s;white-space:nowrap;text-decoration:none}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,.seg button:focus-visible,.switch:focus-visible,.input:focus-visible,.select:focus-visible,.side-link:focus-visible,.search-trigger:focus-visible,.pal-item:focus-visible,.menu button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.btn-sm{height:32px;padding:0 12px;font-size:13px}
+.btn-lg{height:46px;padding:0 22px;font-size:15px}
+.btn-block{width:100%}
+.btn-primary{background:var(--accent);color:var(--on-accent);box-shadow:var(--btn-shadow)}
+.btn-primary:hover{background:var(--accent-hover)}
+.btn-secondary{background:var(--surface-2);border-color:var(--line-strong);color:var(--text)}
+.btn-secondary:hover{background:var(--hover)}
+.btn-ghost{color:var(--text-2)}.btn-ghost:hover{background:var(--hover);color:var(--text)}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:hover{filter:brightness(1.08)}
+.btn-icon{width:38px;padding:0;color:var(--text-2)}.btn-icon.btn-sm{width:32px}.btn-icon:hover{background:var(--hover);color:var(--text)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-busy{cursor:progress}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-strong);border-top-color:var(--accent);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tip{position:relative}
+.tip:hover::after,.tip:focus-visible::after{content:attr(data-tip);position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--tooltip);color:var(--tooltip-text);font:500 12px/1 var(--font-ui);padding:7px 9px;border-radius:8px;white-space:nowrap;z-index:30;pointer-events:none}
+
+.seg{display:inline-flex;padding:3px;gap:2px;border-radius:var(--r-seg);background:var(--sunken);border:1px solid var(--line)}
+.seg button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border:0;border-radius:calc(var(--r-seg) - 3px);background:none;color:var(--text-2);font:600 13px/1 var(--font-ui);cursor:pointer}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--seg-on);color:var(--text);box-shadow:var(--seg-shadow)}
+.seg-sm button{height:28px;padding:0 11px}
+.seg-full{display:flex;width:100%}.seg-full button{flex:1;justify-content:center}
+.badge{font:700 11px/1 var(--font-ui);background:var(--accent);color:var(--on-accent);border-radius:999px;padding:3px 6px}
+
+.dd{position:relative}
+.dd-btn .dd-k{color:var(--text-3);font-weight:500}
+.menu{position:absolute;top:calc(100% + 6px);left:0;min-width:230px;padding:6px;border-radius:var(--r-md);background:var(--menu-bg);border:1px solid var(--line-strong);box-shadow:var(--shadow-2);z-index:40;display:flex;flex-direction:column;gap:2px}
+.menu[hidden]{display:none}
+.menu-right{left:auto;right:0}
+.menu button{display:flex;justify-content:space-between;align-items:center;gap:16px;height:34px;padding:0 10px;border:0;border-radius:calc(var(--r-md) - 4px);background:none;color:var(--text);font:500 13px/1 var(--font-ui);cursor:pointer;text-align:left}
+.menu button:hover{background:var(--hover)}
+.menu button.sel{background:var(--accent-soft);color:var(--accent-text)}
+.menu button.danger{color:var(--danger-text)}
+.menu-sep{height:1px;background:var(--line);margin:4px 6px}
+
+.select,.input{height:38px;border-radius:var(--r-input);border:1px solid var(--line-strong);background:var(--field);color:var(--text);font:500 14px/1 var(--font-ui);padding:0 12px}
+.select{padding-right:30px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--text-2) 50%),linear-gradient(135deg,var(--text-2) 50%,transparent 50%);background-position:calc(100% - 16px) 16px,calc(100% - 11px) 16px;background-size:5px 5px;background-repeat:no-repeat}
+.input:focus,.select:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>span{font:600 13px/1.2 var(--font-ui);color:var(--text-2)}
+.field-err .input{border-color:var(--danger)}.field-err small{color:var(--danger-text)}
+.field-inline{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--text-2);font-size:13px}
+.input-wrap{position:relative;display:flex;align-items:center}
+.input-wrap .ic{position:absolute;left:12px;color:var(--text-3)}
+.input-wrap kbd{position:absolute;right:10px}
+.input-search{padding-left:38px;padding-right:70px;width:100%}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.switch{width:44px;height:26px;border-radius:999px;border:0;background:var(--switch-off);position:relative;cursor:pointer;flex:none;transition:background .15s}
+.switch i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+.switch[aria-checked="true"]{background:var(--accent)}.switch[aria-checked="true"] i{left:21px}
+.range{accent-color:var(--accent);width:160px}
+.chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;font:600 12px/1 var(--font-ui);background:var(--sunken);color:var(--text-2);border:1px solid var(--line)}
+.chip-blue{background:var(--blue-soft);color:var(--blue-text);border-color:transparent}
+.chip-live{background:var(--ok-soft);color:var(--ok-text);border-color:transparent}
+.chip-live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);margin-right:6px}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font:600 11px/1 var(--font-ui)}
+.t-night{background:var(--night-soft);color:var(--night-text)}.t-day{background:var(--day-soft);color:var(--day-text)}.t-dawn{background:var(--dawn-soft);color:var(--dawn-text)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}.dot.ok{background:var(--ok)}
+.avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 11px/1 var(--font-ui);color:#fff;background:var(--av0);flex:none}
+.a1{background:var(--av1)}.a2{background:var(--av2)}.a3{background:var(--av3)}
+.progress{height:8px;border-radius:999px;background:var(--sunken);overflow:hidden}
+.progress div{height:100%;border-radius:999px;background:var(--accent)}
+
+.window{border-radius:var(--r-win);overflow:hidden;background:var(--win-bg);border:1px solid var(--win-line);box-shadow:var(--shadow-win);display:flex;flex-direction:column;min-height:720px}
+.titlebar{height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--titlebar)}
+.tb-left,.tb-right{display:flex;align-items:center;gap:10px;min-width:0}
+.appmark{width:22px;height:22px;border-radius:7px;background:var(--mark);flex:none}
+.tb-app{font:700 14px/1 var(--font-display)}
+.tb-crumb{color:var(--text-3);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-crumb::before{content:"/";margin-right:10px;color:var(--line-strong)}
+.search-trigger{flex:0 1 380px;display:flex;align-items:center;gap:10px;height:34px;padding:0 10px 0 12px;border-radius:var(--r-input);border:1px solid var(--line);background:var(--sunken);color:var(--text-3);font:500 13px/1 var(--font-ui);cursor:pointer;min-width:0}
+.search-trigger span{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search-trigger:hover{border-color:var(--line-strong);color:var(--text-2)}
+.sync{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);white-space:nowrap}
+.wc{display:flex;gap:6px}.wc i{width:12px;height:12px;border-radius:50%;background:var(--line-strong)}
+.frame{flex:1;display:grid;grid-template-columns:var(--side-w,232px) 1fr;min-height:0}
+.sidebar{display:flex;flex-direction:column;gap:6px;padding:14px 12px;border-right:1px solid var(--line);background:var(--side-bg)}
+.side-new{margin-bottom:10px}
+.side-nav{display:flex;flex-direction:column;gap:2px}
+.side-link{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:var(--r-item);color:var(--text-2);font:500 14px/1 var(--font-ui);cursor:pointer;text-decoration:none;border:0;background:none;width:100%;text-align:left}
+.side-link span:first-of-type{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-link:hover{background:var(--hover);color:var(--text)}
+.side-link.on{background:var(--nav-on);color:var(--nav-on-text)}
+.count{font-size:11px;color:var(--text-3);font-weight:600}
+.side-label{margin:12px 10px 4px;font:600 11px/1 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+.me{display:flex;align-items:center;gap:10px;padding:4px 8px}
+.me-text{display:flex;flex-direction:column;line-height:1.3;min-width:0}
+.stage{min-width:0;background:var(--stage-bg);display:flex;flex-direction:column}
+.screen{flex:1;display:flex;flex-direction:column;min-height:0}
+.screen[hidden]{display:none}
+
+.home{padding:28px;display:grid;gap:18px;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"hero hero hero hero" "cont cont stat stat2" "scripts scripts scripts room"}
+.b-hero{grid-area:hero}.b-continue{grid-area:cont}.b-stat{grid-area:stat}.b-stat2{grid-area:stat2}.b-scripts{grid-area:scripts}.b-room{grid-area:room}
+.tile{border-radius:var(--r-lg);padding:22px;display:flex;flex-direction:column;gap:10px;min-width:0;text-decoration:none;color:inherit}
+.hello{font:700 34px/1.1 var(--font-display);margin:0;letter-spacing:-.02em;text-wrap:balance}
+.big-title{font:700 24px/1.2 var(--font-display);margin:0}
+.num{font:700 40px/1 var(--font-display);margin:4px 0 0;letter-spacing:-.02em}
+.link-arrow{font-weight:600;color:var(--accent-text);margin-top:auto}
+.tile-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tile-head h3{margin:0;font:700 16px/1.2 var(--font-display)}
+.scripts{display:flex;flex-direction:column;gap:6px}
+.script{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px;border-radius:var(--r-md);text-decoration:none;color:inherit;cursor:pointer}
+.script:hover{background:var(--hover)}
+.script span:nth-child(2){display:flex;flex-direction:column;min-width:0}
+.cover{width:40px;height:52px;border-radius:8px;display:grid;place-items:center;font:700 18px/1 var(--font-display);color:#fff}
+.c1{background:var(--cv1)}.c2{background:var(--cv2)}.c3{background:var(--cv3)}
+.people{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.people li{display:flex;align-items:center;gap:10px}
+.people li>span:last-child{display:flex;flex-direction:column;line-height:1.35}
+
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--toolbar-bg)}
+.tool-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hint{color:var(--text-3);font-size:13px}
+.write{flex:1;display:grid;grid-template-columns:1fr 300px;min-height:0}
+.page-wrap{overflow:auto;padding:28px;background:var(--desk)}
+.page{max-width:620px;margin:0 auto;background:var(--paper);color:var(--paper-text);border-radius:var(--r-page);box-shadow:var(--shadow-page);padding:56px 64px 72px;font:400 14.5px/1.55 var(--font-script)}
+.page-title{font:700 22px/1.2 var(--font-script);text-align:center;margin:0;text-transform:uppercase;letter-spacing:.04em}
+.page-by{text-align:center;margin:6px 0 28px;color:var(--paper-text-2);font-size:13px}
+.sp{margin:0 0 14px}
+.sh{font-weight:700;text-transform:uppercase;margin-top:22px}
+.ch{margin:0 0 0 38%;text-transform:uppercase}
+.dl{margin:0 18% 14px 22%}
+.pa{margin:0 0 0 30%;color:var(--paper-text-2)}
+.tr{text-align:right;text-transform:uppercase}
+.caret{display:inline-block;width:2px;height:1.1em;background:var(--accent);vertical-align:-3px;margin-left:2px;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.page.reading{box-shadow:none;background:transparent}
+.inspector{border-left:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:14px;background:var(--side-bg);overflow:auto;min-width:0}
+.scenes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.scenes li{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;padding:10px;border-radius:var(--r-md);cursor:pointer}
+.scenes li:hover{background:var(--hover)}
+.scenes li.on{background:var(--accent-soft)}
+.scenes li>span:nth-child(2){display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.scenes b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sn{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:var(--sunken);font:700 11px/1 var(--font-ui);color:var(--text-2)}
+.scenes li.on .sn{background:var(--accent);color:var(--on-accent)}
+.note{display:flex;gap:10px;padding:12px;border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--line)}
+.note p{margin:4px 0}
+.status{display:flex;gap:18px;align-items:center;height:38px;padding:0 16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--text-2);background:var(--toolbar-bg);flex-wrap:wrap}
+.status b{color:var(--text)}
+.status-right{margin-left:auto;display:flex;align-items:center;gap:6px}
+
+.beats{display:flex;gap:10px;align-items:center;padding:12px 18px 0;color:var(--text-3);font:600 12px/1 var(--font-ui);flex-wrap:wrap}
+.beat{color:var(--accent-text);background:var(--accent-soft);padding:5px 9px;border-radius:999px}
+.board{flex:1;display:grid;grid-template-columns:repeat(3,minmax(220px,1fr));gap:16px;padding:16px 18px 20px;overflow:auto}
+.lane{display:flex;flex-direction:column;gap:10px;min-width:0}
+.lane-head{display:flex;align-items:center;gap:8px;font:700 14px/1 var(--font-display)}
+.lane-head small{margin-left:auto;font-weight:500}
+.lane-dot{width:10px;height:10px;border-radius:50%}.l1{background:var(--l1)}.l2{background:var(--l2)}.l3{background:var(--l3)}
+.cards{display:flex;flex-direction:column;gap:10px;min-height:120px;padding:8px;border-radius:var(--r-lg);background:var(--lane-bg)}
+.card{padding:14px;border-radius:var(--r-md);background:var(--card-bg);border:1px solid var(--line);box-shadow:var(--shadow-1);cursor:grab;display:flex;flex-direction:column;gap:6px}
+.card p{margin:0;color:var(--text-2);font-size:13px}
+.card b{font:700 13px/1.3 var(--font-script)}
+.card .tag{align-self:flex-start}
+.card-n{font:700 11px/1 var(--font-ui);color:var(--text-3)}
+.card.dragging{opacity:.5}
+
+.kit{padding:26px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;overflow:auto}
+.kit-sec{display:flex;flex-direction:column;gap:14px;padding:22px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line);min-width:0}
+.kit-sec h3{margin:0;font:700 17px/1.2 var(--font-display)}
+.kit-tokens{grid-column:1/-1}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.sw{border-radius:var(--r-md);overflow:hidden;border:1px solid var(--line)}
+.sw i{display:block;height:56px}
+.sw span{display:block;padding:8px 10px;font:600 12px/1.3 var(--font-ui)}
+.sw small{display:block;font-weight:500}
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:baseline}
+.types p{margin:0}
+.t-display{font:700 36px/1 var(--font-display);letter-spacing:-.02em}
+.t-heading{font:700 19px/1.2 var(--font-display)}
+.t-body{color:var(--text-2)}
+.t-script{font:700 15px/1.2 var(--font-script)}
+.update{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--line)}
+.update>div:first-child{display:flex;justify-content:space-between}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:26px;border-radius:var(--r-md);border:1.5px dashed var(--line-strong)}
+.empty-ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-text)}
+
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:50;backdrop-filter:blur(var(--scrim-blur,2px))}
+.dialog{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,calc(100vw - 32px));max-height:calc(100vh - 40px);overflow:auto;background:var(--dialog-bg);border:1px solid var(--line-strong);border-radius:var(--r-xl);box-shadow:var(--shadow-3);z-index:60;display:flex;flex-direction:column}
+.dialog[hidden],.scrim[hidden]{display:none}
+.dialog-sm{width:min(420px,calc(100vw - 32px))}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
+.dlg-head h3{margin:0;font:700 18px/1.2 var(--font-display)}
+.dlg-body{padding:20px}
+.dialog-sm .dlg-body{display:flex;flex-direction:column;gap:8px}
+.dialog-sm h3{margin:6px 0 0;font:700 19px/1.2 var(--font-display)}
+.warn-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--danger-soft);color:var(--danger-text)}
+.dlg-foot{display:flex;justify-content:flex-end;gap:10px;padding:14px 18px;border-top:1px solid var(--line)}
+.set{display:grid;grid-template-columns:150px 1fr;gap:20px}
+.set-nav{display:flex;flex-direction:column;gap:2px}
+.set-nav button{height:36px;text-align:left;padding:0 12px;border:0;border-radius:var(--r-item);background:none;color:var(--text-2);font:600 13px/1 var(--font-ui);cursor:pointer}
+.set-nav button:hover{background:var(--hover)}
+.set-nav button.on{background:var(--nav-on);color:var(--nav-on-text)}
+.set-main{display:flex;flex-direction:column}
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.set-row:last-child{border-bottom:0}
+.set-row>span{display:flex;flex-direction:column;gap:2px}
+.palette{top:18%;transform:translateX(-50%);width:min(620px,calc(100vw - 32px))}
+.pal-in{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.pal-in input{flex:1;border:0;background:none;color:var(--text);font:500 16px/1.4 var(--font-ui);outline:none;min-width:0}
+.pal-list{padding:8px;display:flex;flex-direction:column;gap:2px;max-height:330px;overflow:auto}
+.pal-item{display:flex;align-items:center;gap:12px;height:42px;padding:0 12px;border:0;border-radius:var(--r-item);background:none;color:var(--text);font:500 14px/1 var(--font-ui);text-align:left;cursor:pointer}
+.pal-item small{width:70px}
+.pal-item:hover,.pal-item.on{background:var(--accent-soft)}
+.pal-none{padding:18px}
+.pal-foot{display:flex;gap:16px;padding:10px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--text-3);flex-wrap:wrap}
+.toasts{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;z-index:70}
+.toast{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:var(--r-md);background:var(--toast-bg);color:var(--toast-text);box-shadow:var(--shadow-2);font-weight:500;animation:tin .2s ease-out}
+.toast .ic{color:var(--ok)}
+.toast .btn-ghost{color:inherit;opacity:.8}
+.toast.out{opacity:0;transform:translateY(6px);transition:all .3s}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+
+@media (max-width:1080px){.write{grid-template-columns:1fr}.inspector{display:none}.home{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"hero hero" "cont cont" "stat stat2" "scripts scripts" "room room"}}
+@media (max-width:760px){.frame{grid-template-columns:1fr}.sidebar{display:none}.search-trigger span,.search-trigger kbd,.sync{display:none}.search-trigger{flex:none}.kit{grid-template-columns:1fr}.board{grid-template-columns:repeat(3,minmax(200px,1fr))}.page{padding:32px 24px}.home{padding:16px}.set{grid-template-columns:1fr}.set-nav{flex-direction:row;flex-wrap:wrap}.window{min-height:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.sw small{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-variant-ligatures:none}
+
+.b-hero.tile{position:relative;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,11,.72),rgba(9,9,11,.25) 55%,transparent),radial-gradient(at 18% 30%,var(--m1) 0,transparent 52%),radial-gradient(at 82% 18%,var(--m2) 0,transparent 50%),radial-gradient(at 62% 92%,var(--m3) 0,transparent 55%),radial-gradient(at 2% 100%,var(--m4) 0,transparent 50%),var(--m0);border:0;padding:34px;min-height:250px;justify-content:center;color:#FAFAFA}
+.b-hero::after,.empty::after,.cover::after,.appmark::after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");mix-blend-mode:overlay;opacity:.55;pointer-events:none;border-radius:inherit}
+.b-hero>*{position:relative;z-index:1}
+.b-hero .eyebrow{color:rgba(250,250,250,.75)}.b-hero .muted{color:rgba(250,250,250,.86)}
+.b-hero .btn-primary{background:#FAFAFA;color:#09090B}
+.b-hero .btn-secondary{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#FAFAFA;backdrop-filter:blur(8px)}
+.hello{font-size:46px;font-weight:700;font-stretch:112%;letter-spacing:-.035em}
+.proto-name{font-stretch:115%;font-weight:700}
+.num{font-weight:700;font-stretch:112%;letter-spacing:-.04em}
+.big-title,.tile-head h3,.kit-sec h3,.lane-head{font-stretch:108%}
+.tile{background:var(--surface);border:1px solid var(--line)}
+.tile-accent:hover{border-color:var(--line-strong)}
+.cover,.appmark{position:relative;overflow:hidden}
+.empty{position:relative;overflow:hidden;border:1px solid var(--line);background:radial-gradient(60% 80% at 50% 0%,color-mix(in srgb,var(--m2) 22%,transparent),transparent 70%),radial-gradient(40% 60% at 90% 100%,color-mix(in srgb,var(--m1) 18%,transparent),transparent 70%)}
+.empty>*{position:relative;z-index:1}
+.empty::after{opacity:.35}
+.progress div{background:linear-gradient(90deg,var(--m3),var(--m2),var(--m4),var(--m1))}
+.btn-secondary{background:var(--surface)}
+.seg button.on{box-shadow:0 0 0 1px var(--line-strong)}
+.side-link.on{box-shadow:inset 0 0 0 1px var(--line)}
+.switch[aria-checked="true"] i{background:var(--on-accent)}
+.scenes li.on{background:var(--nav-on);box-shadow:inset 0 0 0 1px var(--line)}
+.scenes li.on .sn{background:linear-gradient(135deg,var(--m1),var(--m2));color:#fff}
+.card{box-shadow:none}
+.page{border:1px solid var(--line)}
+.chip:not(.chip-blue):not(.chip-live){background:transparent}
+
+</style>
+<div class="proto">
+  <header class="proto-bar">
+    <div class="proto-id">
+      <span class="proto-eyebrow">Blackline redesign · round 2 · concept 12 of 13</span>
+      <h1 class="proto-name">Gradient Mesh and Grain</h1>
+      <p class="proto-sub">Crisp, quiet monochrome controls, with grainy mesh-gradient light reserved for heroes, covers and empty states. The look of the best developer tools of 2024 to 2026.</p>
+    </div>
+    <nav class="proto-nav" aria-label="Prototype views">
+      <div class="seg" data-seg="proto">
+        <button type="button" data-go="home">Home</button>
+        <button type="button" data-go="write">Write</button>
+        <button type="button" data-go="cards">Cards</button>
+        <button type="button" data-go="components">Components</button>
+      </div>
+      <button type="button" class="btn btn-ghost" id="theme-btn" aria-label="Switch theme">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg><span id="theme-label">Theme</span>
+      </button>
+    </nav>
+  </header>
+
+  <div class="window" id="window">
+    <div class="titlebar">
+      <div class="tb-left">
+        <span class="appmark" aria-hidden="true"></span>
+        <span class="tb-app">Blackline</span>
+        <span class="tb-crumb" id="crumb">Library</span>
+      </div>
+      <button type="button" class="search-trigger" data-open="palette">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span>Search or jump to…</span><kbd>Ctrl K</kbd>
+      </button>
+      <div class="tb-right">
+        <span class="sync"><span class="dot ok"></span>Synced</span>
+        <span class="wc" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+    </div>
+
+    <div class="frame">
+      <aside class="sidebar" aria-label="Library">
+        <button type="button" class="btn btn-primary btn-block side-new" data-toast="New script created">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>New script</span>
+        </button>
+        <nav class="side-nav">
+          <a class="side-link" data-go="home"><svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+          <a class="side-link" data-go="write"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg><span>Crossfire</span><span class="count">open</span></a>
+          <a class="side-link"><svg class="ic" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>Starred</span><span class="count">3</span></a>
+          <a class="side-link"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>Recently deleted</span></a>
+        </nav>
+        <p class="side-label">Cloud</p>
+        <nav class="side-nav">
+          <a class="side-link"><svg class="ic" viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.6-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/></svg><span>My cloud</span></a>
+          <a class="side-link"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 11a3 3 0 1 0 0-6M21 20a6 6 0 0 0-4-5.6"/></svg><span>Writers room</span><span class="count">2 live</span></a>
+        </nav>
+        <div class="side-foot">
+          <button type="button" class="side-link" data-open="settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+          <div class="me"><span class="avatar">SR</span><span class="me-text"><b>Sam Reyes</b><small>Writers room · Team</small></span></div>
+        </div>
+      </aside>
+
+      <main class="stage">
+        <section class="screen" id="s-home" data-screen="home">
+          <div class="home">
+            <div class="b-hero tile">
+              <p class="eyebrow">Sunday, 15 November</p>
+              <h2 class="hello">Good evening, Sam</h2>
+              <p class="muted">You wrote 1,240 words this week. Keep the streak going.</p>
+              <div class="row gap">
+                <button type="button" class="btn btn-primary btn-lg" data-toast="New script created"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New script</button>
+                <button type="button" class="btn btn-secondary btn-lg" data-toast="Choose a .fdx, .fountain or .pdf file"><svg class="ic" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Import</button>
+              </div>
+            </div>
+            <a class="b-continue tile tile-accent" data-go="write">
+              <p class="eyebrow">Continue writing</p>
+              <h3 class="big-title">The Long Night</h3>
+              <p class="muted">Page 19 · Scene 30 · INT. GARAGE - NIGHT</p>
+              <div class="progress" aria-label="Draft progress"><div style="width:68%"></div></div>
+              <span class="link-arrow">Open where you left off →</span>
+            </a>
+            <div class="b-stat tile"><p class="eyebrow">This week</p><p class="num">1,240</p><p class="muted">words written</p></div>
+            <div class="b-stat2 tile"><p class="eyebrow">Next deadline</p><p class="num">4 days</p><p class="muted">Pilot draft to the room</p></div>
+            <div class="b-scripts tile">
+              <div class="tile-head"><h3>Your scripts</h3><button type="button" class="btn btn-ghost btn-sm">View all</button></div>
+              <div class="scripts">
+                <a class="script" data-go="write"><span class="cover c1">C</span><span><b>Crossfire</b><small>1 page · 4 scenes · edited now</small></span><span class="chip">Draft 2</span></a>
+                <a class="script"><span class="cover c2">L</span><span><b>The Long Night</b><small>19 pages · 30 scenes · 2h ago</small></span><span class="chip chip-blue">Blue pages</span></a>
+                <a class="script"><span class="cover c3">H</span><span><b>Harbour</b><small>42 pages · Writers room · Ben editing</small></span><span class="chip chip-live">Live</span></a>
+              </div>
+            </div>
+            <div class="b-room tile">
+              <div class="tile-head"><h3>Writers room</h3><span class="chip chip-live">2 live</span></div>
+              <ul class="people">
+                <li><span class="avatar a2">BI</span><span><b>Ben Ito</b><small>Writing Harbour, scene 12</small></span></li>
+                <li><span class="avatar a3">CD</span><span><b>Cal Diaz</b><small>Left 3 notes on Crossfire</small></span></li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen" id="s-write" data-screen="write">
+          <div class="toolbar">
+            <div class="tool-group">
+              <button type="button" class="btn btn-ghost btn-sm" data-go="home"><svg class="ic" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>Library</button>
+              <div class="seg seg-sm" data-seg="mode">
+                <button type="button" class="on" data-go="write"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Write</button>
+                <button type="button" data-go="cards"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Cards</button>
+                <button type="button" data-read="1"><svg class="ic" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Read</button>
+              </div>
+            </div>
+            <div class="tool-group">
+              <div class="dd">
+                <button type="button" class="btn btn-secondary btn-sm dd-btn" data-dd="el" aria-haspopup="menu" aria-expanded="false"><span class="dd-k">Element</span><b id="el-label">Action</b><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+                <div class="menu" id="dd-el" role="menu" hidden>
+                  <button type="button" role="menuitem" data-el="Scene heading">Scene heading<kbd>Ctrl 1</kbd></button>
+                  <button type="button" role="menuitem" data-el="Action" class="sel">Action<kbd>Ctrl 2</kbd></button>
+                  <button type="button" role="menuitem" data-el="Character">Character<kbd>Ctrl 3</kbd></button>
+                  <button type="button" role="menuitem" data-el="Dialogue">Dialogue<kbd>Ctrl 4</kbd></button>
+                  <button type="button" role="menuitem" data-el="Parenthetical">Parenthetical<kbd>Ctrl 5</kbd></button>
+                  <button type="button" role="menuitem" data-el="Transition">Transition<kbd>Ctrl 6</kbd></button>
+                </div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" data-toast="Note added to scene 1"><svg class="ic" viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z"/></svg>Note</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-toast="Snapshot saved: Before notes"><svg class="ic" viewBox="0 0 24 24"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg>Snapshot</button>
+              <button type="button" class="btn btn-primary btn-sm" data-toast="Exported Crossfire.pdf"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Export</button>
+              <div class="dd">
+                <button type="button" class="btn btn-icon btn-sm tip" data-dd="more" aria-label="More" data-tip="More · Ctrl ."><svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
+                <div class="menu menu-right" id="dd-more" role="menu" hidden>
+                  <button type="button" role="menuitem">Title page…</button>
+                  <button type="button" role="menuitem">Revision mode<kbd>Blue</kbd></button>
+                  <button type="button" role="menuitem">Reports</button>
+                  <div class="menu-sep"></div>
+                  <button type="button" role="menuitem">Move to Writers room</button>
+                  <button type="button" role="menuitem" class="danger" data-open="confirm">Delete script…</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="write">
+            <div class="page-wrap">
+              <article class="page" id="page">
+                <h3 class="page-title">Crossfire</h3>
+                <p class="page-by">Written by Sam Reyes · Draft 2</p>
+                <p class="sp sh">INT. KITCHEN - NIGHT</p>
+                <p class="sp ac">The kettle screams. Neither of them moves to take it off the heat.</p>
+                <p class="sp ch">MARIA</p>
+                <p class="sp dl">I said stop. I said it twice and you kept going anyway.</p>
+                <p class="sp ch">JONAS</p>
+                <p class="sp pa">(over her)</p>
+                <p class="sp dl">I'm not stopping. Not tonight.</p>
+                <p class="sp ac">Silence. The kettle dies down.</p>
+                <p class="sp sh">EXT. ROOFTOP - NIGHT</p>
+                <p class="sp ac">Wind. Maria lights a cigarette she doesn't want.<span class="caret"></span></p>
+                <p class="sp ch">JONAS</p>
+                <p class="sp dl">You can't keep doing this.</p>
+                <p class="sp tr">CUT TO:</p>
+              </article>
+            </div>
+            <aside class="inspector" aria-label="Inspector">
+              <div class="seg seg-sm seg-full" data-seg="insp">
+                <button type="button" class="on" data-insp="scenes">Scenes</button>
+                <button type="button" data-insp="notes">Notes<span class="badge">3</span></button>
+                <button type="button" data-insp="cast">Cast</button>
+              </div>
+              <div class="insp-pane" data-pane="scenes">
+                <ol class="scenes">
+                  <li class="on"><span class="sn">1</span><span><b>INT. KITCHEN - NIGHT</b><small>2/8 page · 45 words</small></span><span class="tag t-night">Night</span></li>
+                  <li><span class="sn">2</span><span><b>EXT. ROOFTOP - NIGHT</b><small>2/8 page · 21 words</small></span><span class="tag t-night">Night</span></li>
+                  <li><span class="sn">3</span><span><b>INT. KITCHEN - DAY</b><small>2/8 page · 28 words</small></span><span class="tag t-day">Day</span></li>
+                  <li><span class="sn">4</span><span><b>INT./EXT. CAR - DAWN</b><small>1/8 page · 23 words</small></span><span class="tag t-dawn">Dawn</span></li>
+                </ol>
+              </div>
+              <div class="insp-pane" data-pane="notes" hidden>
+                <div class="note"><span class="avatar a3">CD</span><div><b>Cal Diaz</b><p>Is the kettle too on the nose? Try a radio.</p><small>Scene 1 · 2h ago</small></div></div>
+                <div class="note"><span class="avatar">SR</span><div><b>You</b><p>Softer here. She's tired, not angry.</p><small>Scene 1 · yesterday</small></div></div>
+              </div>
+              <div class="insp-pane" data-pane="cast" hidden>
+                <ul class="people">
+                  <li><span class="avatar a1">MA</span><span><b>Maria</b><small>3 scenes · 41% of dialogue</small></span></li>
+                  <li><span class="avatar a2">JO</span><span><b>Jonas</b><small>2 scenes · 38% of dialogue</small></span></li>
+                  <li><span class="avatar a3">DC</span><span><b>Detective Cole</b><small>1 scene · 21% of dialogue</small></span></li>
+                </ul>
+              </div>
+            </aside>
+          </div>
+          <footer class="status">
+            <span><b>1</b> page</span><span><b>~1</b> min</span><span><b>4</b> scenes</span><span><b>117</b> words</span>
+            <span class="status-right"><span class="dot ok"></span>Saved · synced to My cloud</span>
+          </footer>
+        </section>
+
+        <section class="screen" id="s-cards" data-screen="cards">
+          <div class="toolbar">
+            <div class="tool-group">
+              <button type="button" class="btn btn-ghost btn-sm" data-go="home"><svg class="ic" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>Library</button>
+              <div class="seg seg-sm" data-seg="mode2">
+                <button type="button" data-go="write"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Write</button>
+                <button type="button" class="on" data-go="cards"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Cards</button>
+                <button type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Read</button>
+              </div>
+            </div>
+            <div class="tool-group">
+              <span class="hint">Drag cards to reorder scenes</span>
+              <button type="button" class="btn btn-secondary btn-sm" data-toast="Storyline added"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Storyline</button>
+              <button type="button" class="btn btn-primary btn-sm" data-toast="Scene 5 added"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Scene</button>
+            </div>
+          </div>
+          <div class="beats"><span>Act one</span><span class="beat">Inciting incident</span><span>Act two</span><span class="beat">Midpoint</span><span>Act three</span><span class="beat">Climax</span></div>
+          <div class="board">
+            <div class="lane"><div class="lane-head"><span class="lane-dot l1"></span>Maria<small>3 scenes</small></div>
+              <div class="cards" data-lane>
+                <div class="card" draggable="true"><span class="card-n">01</span><b>INT. KITCHEN - NIGHT</b><p>Maria tells Jonas to stop. He won't.</p><span class="tag t-night">Night</span></div>
+                <div class="card" draggable="true"><span class="card-n">02</span><b>EXT. ROOFTOP - NIGHT</b><p>A cigarette she doesn't want.</p><span class="tag t-night">Night</span></div>
+                <div class="card" draggable="true"><span class="card-n">07</span><b>INT. VAULT - NIGHT</b><p>The lock gives way. Someone's here.</p><span class="tag t-night">Night</span></div>
+              </div>
+            </div>
+            <div class="lane"><div class="lane-head"><span class="lane-dot l2"></span>The heist<small>2 scenes</small></div>
+              <div class="cards" data-lane>
+                <div class="card" draggable="true"><span class="card-n">03</span><b>INT. KITCHEN - DAY</b><p>Morning light. The plan, on a napkin.</p><span class="tag t-day">Day</span></div>
+                <div class="card" draggable="true"><span class="card-n">05</span><b>EXT. HARBOUR - NIGHT</b><p>Cole meets the crew. Someone talked.</p><span class="tag t-night">Night</span></div>
+              </div>
+            </div>
+            <div class="lane"><div class="lane-head"><span class="lane-dot l3"></span>Cole<small>1 scene</small></div>
+              <div class="cards" data-lane>
+                <div class="card" draggable="true"><span class="card-n">04</span><b>INT./EXT. CAR - DAWN</b><p>The handoff goes wrong.</p><span class="tag t-dawn">Dawn</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen" id="s-components" data-screen="components">
+          <div class="kit">
+            <div class="kit-sec">
+              <h3>Buttons</h3>
+              <p class="muted">One primary per screen. Every action has a word; icon-only buttons carry a tooltip with their shortcut.</p>
+              <div class="row gap wrap">
+                <button type="button" class="btn btn-primary">Export</button>
+                <button type="button" class="btn btn-secondary">Import</button>
+                <button type="button" class="btn btn-ghost">Cancel</button>
+                <button type="button" class="btn btn-danger">Delete script</button>
+                <button type="button" class="btn btn-primary" disabled>Disabled</button>
+                <button type="button" class="btn btn-icon tip" aria-label="Search" data-tip="Search · Ctrl K"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+              </div>
+              <div class="row gap wrap">
+                <button type="button" class="btn btn-primary btn-sm">Small</button>
+                <button type="button" class="btn btn-primary">Medium</button>
+                <button type="button" class="btn btn-primary btn-lg">Large</button>
+                <button type="button" class="btn btn-secondary btn-busy"><span class="spin"></span>Saving…</button>
+              </div>
+            </div>
+            <div class="kit-sec">
+              <h3>Switching views</h3>
+              <div class="seg" data-seg="demo"><button type="button" class="on">Write</button><button type="button">Cards</button><button type="button">Read</button></div>
+            </div>
+            <div class="kit-sec">
+              <h3>Dropdown and select</h3>
+              <div class="row gap wrap">
+                <div class="dd">
+                  <button type="button" class="btn btn-secondary dd-btn" data-dd="el2" aria-haspopup="menu" aria-expanded="false"><span class="dd-k">Element</span><b id="el2-label">Dialogue</b><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+                  <div class="menu" id="dd-el2" role="menu" hidden>
+                    <button type="button" role="menuitem" data-el2="Scene heading">Scene heading<kbd>Ctrl 1</kbd></button>
+                    <button type="button" role="menuitem" data-el2="Action">Action<kbd>Ctrl 2</kbd></button>
+                    <button type="button" role="menuitem" data-el2="Character">Character<kbd>Ctrl 3</kbd></button>
+                    <button type="button" role="menuitem" data-el2="Dialogue" class="sel">Dialogue<kbd>Ctrl 4</kbd></button>
+                  </div>
+                </div>
+                <label class="field-inline"><span>Page size</span>
+                  <select class="select" id="sel-page"><option>US Letter</option><option>A4</option></select>
+                </label>
+              </div>
+            </div>
+            <div class="kit-sec">
+              <h3>Fields</h3>
+              <div class="fields">
+                <label class="field"><span>Script title</span><input class="input" id="in-title" value="Crossfire"></label>
+                <label class="field"><span>Search every line</span><span class="input-wrap"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="input input-search" id="in-search" placeholder="Search scripts"><kbd>Ctrl F</kbd></span></label>
+                <label class="field field-err"><span>Email</span><input class="input" id="in-email" value="sam@"><small>Add the part after @, like sam@studio.com</small></label>
+              </div>
+            </div>
+            <div class="kit-sec">
+              <h3>Toggles and choices</h3>
+              <div class="row gap wrap">
+                <button type="button" class="switch" role="switch" aria-checked="true" id="sw1"><i></i></button><span>Sync my settings</span>
+                <button type="button" class="switch" role="switch" aria-checked="false" id="sw2"><i></i></button><span>Typewriter sounds</span>
+              </div>
+              <div class="row gap wrap">
+                <span class="chip">Draft 2</span><span class="chip chip-blue">Blue pages</span><span class="chip chip-live">Live</span><span class="tag t-night">Night</span><span class="tag t-day">Day</span><span class="tag t-dawn">Dawn</span>
+              </div>
+            </div>
+            <div class="kit-sec">
+              <h3>Feedback</h3>
+              <div class="row gap wrap">
+                <button type="button" class="btn btn-secondary" data-toast="Exported Crossfire.pdf">Show a toast</button>
+                <button type="button" class="btn btn-secondary" data-open="confirm">Confirm dialog</button>
+                <button type="button" class="btn btn-secondary" data-open="palette">Command palette</button>
+                <button type="button" class="btn btn-secondary" data-open="settings">Settings dialog</button>
+              </div>
+              <div class="update"><div><b>Updating Blackline</b><small>2.4.0 · 18 of 26 MB</small></div><div class="progress"><div style="width:70%"></div></div></div>
+            </div>
+            <div class="kit-sec">
+              <h3>Empty state</h3>
+              <div class="empty"><span class="empty-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg></span><b>No scripts in this space yet</b><p class="muted">Move one here from your library, or start a new one.</p><button type="button" class="btn btn-primary btn-sm">New script</button></div>
+            </div>
+            <div class="kit-sec kit-tokens">
+              <h3>Palette and type</h3>
+              <div class="swatches"><div class="sw"><i style="background:var(--bg)"></i><span>Background<small>--bg</small></span></div><div class="sw"><i style="background:var(--surface)"></i><span>Surface<small>--surface</small></span></div><div class="sw"><i style="background:var(--surface-2)"></i><span>Raised<small>--surface-2</small></span></div><div class="sw"><i style="background:var(--text)"></i><span>Text<small>--text</small></span></div><div class="sw"><i style="background:var(--text-2)"></i><span>Secondary text<small>--text-2</small></span></div><div class="sw"><i style="background:var(--accent)"></i><span>Accent<small>--accent</small></span></div><div class="sw"><i style="background:var(--accent-soft)"></i><span>Accent wash<small>--accent-soft</small></span></div><div class="sw"><i style="background:var(--ok)"></i><span>Success<small>--ok</small></span></div><div class="sw"><i style="background:var(--danger)"></i><span>Danger<small>--danger</small></span></div><div class="sw"><i style="background:var(--night-text)"></i><span>Night<small>--night-text</small></span></div><div class="sw"><i style="background:var(--day-text)"></i><span>Day<small>--day-text</small></span></div><div class="sw"><i style="background:var(--dawn-text)"></i><span>Dawn<small>--dawn-text</small></span></div></div>
+              <div class="types">
+                <p class="t-display">Fade in</p>
+                <p class="t-heading">Section heading</p>
+                <p class="t-body">Body text explains things in plain words, at a comfortable size.</p>
+                <p class="t-script">INT. KITCHEN - NIGHT</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <p class="proto-foot">Gradient Mesh and Grain: Mona Sans (wide cut for display), Courier Prime for the script. The mesh is four radial gradients and the grain is SVG turbulence noise; in egui both would be pre-rendered textures per theme, which is cheap.</p>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="dialog" id="dlg-settings" role="dialog" aria-modal="true" aria-labelledby="set-t" hidden>
+  <div class="dlg-head"><h3 id="set-t">Settings</h3><button type="button" class="btn btn-icon btn-sm" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="dlg-body set">
+    <nav class="set-nav"><button type="button" class="on">General</button><button type="button">Appearance</button><button type="button">Writing</button><button type="button">Account</button></nav>
+    <div class="set-main">
+      <div class="set-row"><span><b>Theme</b><small>Follow your computer, or pick one.</small></span><div class="seg seg-sm" data-seg="th"><button type="button" class="on">Auto</button><button type="button">Light</button><button type="button">Dark</button></div></div>
+      <div class="set-row"><span><b>Script font size</b><small>Changes the page, not the export.</small></span><input type="range" id="rng" min="10" max="16" value="12" class="range"></div>
+      <div class="set-row"><span><b>Autosave</b><small>Every change is saved as you type.</small></span><button type="button" class="switch" role="switch" aria-checked="true" id="sw3"><i></i></button></div>
+      <div class="set-row"><span><b>Spelling</b><small>Underline words the dictionary doesn't know.</small></span><select class="select" id="sel-sp"><option>English (US)</option><option>English (UK)</option><option>Română</option></select></div>
+    </div>
+  </div>
+  <div class="dlg-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button type="button" class="btn btn-primary" data-close data-toast="Settings saved">Save</button></div>
+</div>
+<div class="dialog dialog-sm" id="dlg-confirm" role="alertdialog" aria-modal="true" aria-labelledby="cf-t" hidden>
+  <div class="dlg-body"><span class="warn-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span><h3 id="cf-t">Delete Crossfire?</h3><p class="muted">It moves to Recently deleted for 30 days. Anyone in the space can bring it back.</p></div>
+  <div class="dlg-foot"><button type="button" class="btn btn-ghost" data-close>Keep it</button><button type="button" class="btn btn-danger" data-close data-toast="Crossfire moved to Recently deleted">Delete</button></div>
+</div>
+<div class="dialog palette" id="dlg-palette" role="dialog" aria-modal="true" aria-label="Search" hidden>
+  <div class="pal-in"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pal-q" placeholder="Search scripts, scenes and commands" autocomplete="off"><kbd>Esc</kbd></div>
+  <div class="pal-list" id="pal-list"></div>
+  <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> Move</span><span><kbd>Enter</kbd> Open</span><span><kbd>Esc</kbd> Close</span></div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function () {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const root = document.documentElement;
+  const crumbs = { home: "Library", write: "Crossfire", cards: "Crossfire · Cards", components: "Components" };
+  function go(name) {
+    if (!crumbs[name]) name = "home";
+    $$(".screen").forEach((s) => (s.hidden = s.dataset.screen !== name));
+    $$('[data-seg="proto"] button').forEach((b) => b.classList.toggle("on", b.dataset.go === name));
+    $$(".side-link").forEach((a) => a.classList.toggle("on", a.dataset.go === name || (name === "cards" && a.dataset.go === "write")));
+    $("#crumb").textContent = crumbs[name];
+    if (location.hash.slice(1) !== name) history.replaceState(null, "", "#" + name);
+  }
+  document.addEventListener("click", (e) => {
+    const g = e.target.closest("[data-go]");
+    if (g) { e.preventDefault(); go(g.dataset.go); }
+    const r = e.target.closest("[data-read]");
+    if (r) { $("#page").classList.toggle("reading"); r.classList.toggle("on"); }
+    const s = e.target.closest(".seg button");
+    if (s && !s.dataset.go && !s.dataset.read) { $$("button", s.parentElement).forEach((b) => b.classList.toggle("on", b === s)); }
+    const t = e.target.closest("[data-toast]");
+    if (t) toast(t.dataset.toast);
+    const o = e.target.closest("[data-open]");
+    if (o) open(o.dataset.open);
+    if (e.target.closest("[data-close]") || e.target.id === "scrim") close();
+    const sw = e.target.closest(".switch");
+    if (sw) sw.setAttribute("aria-checked", sw.getAttribute("aria-checked") === "true" ? "false" : "true");
+    const dd = e.target.closest("[data-dd]");
+    $$(".menu").forEach((m) => { if (!dd || m.id !== "dd-" + dd.dataset.dd) m.hidden = true; });
+    $$("[data-dd]").forEach((b) => b.setAttribute("aria-expanded", "false"));
+    if (dd) { const m = $("#dd-" + dd.dataset.dd); m.hidden = !m.hidden; dd.setAttribute("aria-expanded", String(!m.hidden)); }
+    const el = e.target.closest("[data-el]");
+    if (el) { $("#el-label").textContent = el.dataset.el; $$("[data-el]").forEach((x) => x.classList.toggle("sel", x === el)); }
+    const el2 = e.target.closest("[data-el2]");
+    if (el2) { $("#el2-label").textContent = el2.dataset.el2; $$("[data-el2]").forEach((x) => x.classList.toggle("sel", x === el2)); }
+    const ip = e.target.closest("[data-insp]");
+    if (ip) $$(".insp-pane").forEach((p) => (p.hidden = p.dataset.pane !== ip.dataset.insp));
+    const sn = e.target.closest(".set-nav button");
+    if (sn) $$(".set-nav button").forEach((b) => b.classList.toggle("on", b === sn));
+    const sc = e.target.closest(".scenes li");
+    if (sc) $$(".scenes li").forEach((x) => x.classList.toggle("on", x === sc));
+  });
+  let toastTimer;
+  function toast(msg) {
+    const box = $("#toasts");
+    const n = document.createElement("div");
+    n.className = "toast";
+    n.innerHTML = '<svg class="ic" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg><span></span><button type="button" class="btn btn-ghost btn-sm">Undo</button>';
+    n.querySelector("span").textContent = msg;
+    box.appendChild(n);
+    setTimeout(() => n.classList.add("out"), 2600);
+    setTimeout(() => n.remove(), 3000);
+  }
+  function open(id) {
+    close(true);
+    $("#scrim").hidden = false;
+    const d = $("#dlg-" + id);
+    d.hidden = false;
+    if (id === "palette") { $("#pal-q").value = ""; fill(""); setTimeout(() => $("#pal-q").focus(), 0); }
+    else { const f = d.querySelector("button, input"); if (f) f.focus(); }
+  }
+  function close() { $("#scrim").hidden = true; $$(".dialog").forEach((d) => (d.hidden = true)); }
+  const items = [
+    ["Go to", "Home", "home"], ["Go to", "Crossfire", "write"], ["Go to", "Crossfire · Cards", "cards"], ["Go to", "Components", "components"],
+    ["Scene", "1 · INT. KITCHEN - NIGHT", "write"], ["Scene", "2 · EXT. ROOFTOP - NIGHT", "write"], ["Scene", "4 · INT./EXT. CAR - DAWN", "write"],
+    ["Command", "Export as PDF", "toast:Exported Crossfire.pdf"], ["Command", "New script", "toast:New script created"], ["Command", "Open settings", "open:settings"],
+  ];
+  let cur = 0;
+  function fill(q) {
+    const list = items.filter((i) => (i[1] + " " + i[0]).toLowerCase().includes(q.toLowerCase()));
+    cur = 0;
+    $("#pal-list").innerHTML = list.length
+      ? list.map((i, k) => `<button type="button" class="pal-item${k ? "" : " on"}" data-act="${i[2]}"><small>${i[0]}</small><span>${i[1]}</span></button>`).join("")
+      : '<p class="muted pal-none">Nothing matches. Try a scene heading or a command.</p>';
+  }
+  function act(a) {
+    close();
+    if (a.startsWith("toast:")) toast(a.slice(6));
+    else if (a.startsWith("open:")) open(a.slice(5));
+    else go(a);
+  }
+  $("#pal-q").addEventListener("input", (e) => fill(e.target.value));
+  $("#pal-list").addEventListener("click", (e) => { const b = e.target.closest(".pal-item"); if (b) act(b.dataset.act); });
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); open("palette"); }
+    if (e.key === "Escape") { close(); $$(".menu").forEach((m) => (m.hidden = true)); }
+    if (!$("#dlg-palette").hidden) {
+      const all = $$(".pal-item");
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        cur = (cur + (e.key === "ArrowDown" ? 1 : -1) + all.length) % Math.max(all.length, 1);
+        all.forEach((b, k) => b.classList.toggle("on", k === cur));
+      }
+      if (e.key === "Enter" && all[cur]) act(all[cur].dataset.act);
+    }
+  });
+  const themes = ["auto", "light", "dark"];
+  let ti = 0;
+  try { ti = Math.max(0, themes.indexOf(localStorage.getItem("bl-theme") || "auto")); } catch (e) { ti = 0; }
+  function applyTheme() {
+    const t = themes[ti];
+    if (t === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", t);
+    $("#theme-label").textContent = t === "auto" ? "Theme: auto" : t === "light" ? "Theme: light" : "Theme: dark";
+    try { localStorage.setItem("bl-theme", t); } catch (e) {}
+  }
+  $("#theme-btn").addEventListener("click", () => { ti = (ti + 1) % themes.length; applyTheme(); });
+  applyTheme();
+  let drag = null;
+  document.addEventListener("dragstart", (e) => { const c = e.target.closest(".card"); if (c) { drag = c; c.classList.add("dragging"); } });
+  document.addEventListener("dragend", () => { if (drag) drag.classList.remove("dragging"); drag = null; });
+  $$("[data-lane]").forEach((lane) => {
+    lane.addEventListener("dragover", (e) => {
+      if (!drag) return;
+      e.preventDefault();
+      const after = [...lane.querySelectorAll(".card:not(.dragging)")].find((c) => e.clientY < c.getBoundingClientRect().top + c.offsetHeight / 2);
+      if (after) lane.insertBefore(drag, after); else lane.appendChild(drag);
+    });
+  });
+  window.addEventListener("hashchange", () => go(location.hash.slice(1)));
+  go(location.hash.slice(1) || "home");
+})();
+</script>
+
+</body></html>
