@@ -72,12 +72,13 @@ In order, it:
 6. shows the splash, then grows the window to 1320 × 900 (minimum 880 × 580).
 
 Every frame it then:
-1. follows the computer's light or dark setting when the appearance is System, then draws the wallpaper and the resize grips;
-2. draws the title bar: app mark, name, a Settings button, your `title_extras`, the window buttons;
-3. gives your `ui` the rest of the window;
-4. opens Settings on Ctrl+, ;
-5. shows notices and confirmations, and sends answers to your `answer`;
-6. saves settings when anything asked for it.
+1. follows the computer's light or dark setting when the appearance is System, then draws the flat ground, the window outline and the resize grips;
+2. asks `parts` which regions to show and lays them out (see [components § Window shell](components.md#window-shell));
+3. draws the title bar: the mesh mark, name, your `crumb`, the search trigger, your `title_extras`, a Settings button when there is no sidebar, and the window buttons;
+4. draws the sidebar with your `sidebar` above NCF's footer, then your `toolbar`, your `ui` in the stage, your `inspector` and your `status_bar`;
+5. opens Settings on Ctrl+, and the command palette on Ctrl+K, and sends palette picks to your `run`;
+6. shows notices and confirmations, and sends answers to your `answer`;
+7. saves settings when anything asked for it.
 
 Use `ncf::app::run_with(shell, make)` when you need to change the shell before the window opens, for example to force a cast from a command-line flag.
 

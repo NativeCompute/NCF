@@ -20,6 +20,8 @@ Four slanted slabs that rise into a cloud, in ink. The source of truth is `brand
 | `brand/logo-white.svg` | All white, for photos and coloured backgrounds. |
 | `brand/app-icon.svg` | The mark on the Bento tile, for a site's favicon and app tiles. |
 
+On the `ncf-mesh` branch the title bar shows the **mesh mark** instead of the app's own mark: a 22 px square at radius 7 (`tokens::LAYOUT_MARK`, `LAYOUT_MARK_RADIUS`) drawn with `theme::mesh(.., MeshKind::Mark)`. The app's mark still makes its window, taskbar and file icons.
+
 On the web, show `logo-dark.svg` with `class="on-dark"` and `logo.svg` with `class="on-light"` side by side. `ncf.css` shows the right one for the cast.
 
 Rules:
@@ -30,6 +32,8 @@ Rules:
 ## App icons
 
 Every NativeCompute app icon sits on the same **Bento tile**: an ink square (#131318) with corners at 22.5% of its side and a coral glow from the top-left corner (`radial-gradient(75% 75% at 0 0, #FF7A46 at 85%, #FF6A3D at 30% by 36%, clear by 70%)`). The app's mark sits in the middle. `icon::BENTO_TILE` holds those numbers and `icon::compose` draws them, so every size comes out of the app binary the same way.
+
+The Bento tile is the icon for apps built from `main`. An app on the `ncf-mesh` branch should have an icon that is a sibling of the mesh mark (brief §4.2); ContentPlan's is made in its own repository.
 
 There are two kinds of mark.
 
@@ -91,6 +95,8 @@ The NativeCompute logo (mark and wordmark) is drawn wherever the name would othe
 ## Fonts
 
 - **Mona Sans**, copyright 2022 The Mona Sans Project Authors, with Reserved Font Name "Mona", SIL Open Font License 1.1. Source: `github/mona-sans`, tag `v2.0.27`, commit `0f7dc66ddd766605eb0e75c3f47bf9d1dd38ceca`.
+
+The desktop cuts are compiled into the binary, so an app never falls back to a system font.
 
 The licence ships next to the files (`crates/ncf/fonts/OFL-MonaSans.txt`, `web/fonts/LICENSE-MonaSans-OFL.txt`). Keep it with any copy of the fonts.
 

@@ -60,7 +60,7 @@ fn main() -> ncf::eframe::Result<()> {
 }
 ```
 
-`ncf::app::run` opens the window with the app's icon, shows the splash, draws the title bar and the Bento wallpaper, follows the computer's light or dark setting, and gives you Settings with Appearance and About, notices, confirmations, saved settings and the update check.
+`ncf::app::run` opens the window with the app's icon, shows the splash, draws the window shell (title bar, and the sidebar, toolbar, inspector and status bar the app asks for) with a command palette on Ctrl/Cmd+K, follows the computer's light or dark setting, and gives you Settings with Appearance and About, notices, confirmations, saved settings and the update check.
 
 ## A website
 

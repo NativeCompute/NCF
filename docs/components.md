@@ -2,7 +2,13 @@
 
 Every component NCF ships, for the desktop (`ncf` crate) and the web (`web/ncf.css` and `web/ncf.js`). Each entry gives the Rust call, the HTML, and when to use it.
 
-The screenshots come from the desktop gallery (`cargo run -p ncf-gallery`, or `tools/shots.sh` to write them all). The web gallery is `web/gallery.html`: open it in a browser.
+The screenshots come from the desktop gallery (`cargo run -p ncf-gallery`, or `tools/shots.sh` to write them all). Its first page, **Mesh**, mirrors the concept's Components view block for block (`cargo run -p ncf-gallery -- --section mesh`), so it can be checked against `docs/reference/components-*.png`.
+
+| Mesh page, light | Mesh page, dark |
+|---|---|
+| ![Mesh page, light](shots/mesh-light.png) | ![Mesh page, dark](shots/mesh-dark.png) |
+
+The web gallery is `web/gallery.html`: open it in a browser. On this branch the web keeps the v0.5.1 look.
 
 | Web, dark | Web, light | Web, phone |
 |---|---|---|
@@ -303,7 +309,7 @@ impl NcfApp for App {
 
 | Region | Size | Fill | Hairline | Filled by |
 |---|---|---|---|---|
-| Title bar | 52 tall, 14 at the sides | `titlebar` | below | NCF: mark, name, crumb, search trigger, `title_extras`, window buttons |
+| Title bar | 52 tall, 14 at the sides | `titlebar` | below | NCF: mesh mark, name, crumb, search trigger, `title_extras`, window buttons |
 | Sidebar | 232 wide, padding 14 / 12, full height below the title | `side_bg` | right | `sidebar`; NCF adds the footer |
 | Toolbar | `TOOLBAR_H` (52): a 32 control plus 10 above and below, 16 at the sides | `toolbar_bg` | below | `toolbar`: left group, right group, 8 apart |
 | Stage | the rest | `stage` | none | `ui`, with no padding: pad pages with `LAYOUT_HOME_PAD` |
@@ -321,14 +327,14 @@ impl NcfApp for App {
 | Nav link and group label | `ui::side_link(ui, icon, label, count, on)`, `ui::side_section(ui, label)` |
 | Status text, 12.5 `text_2` | `ui::status_text(ui, text)`, figures with `ui::stat(ui, "117", "words")` |
 | The regions for a window size | `app::regions(screen, parts)` |
-| Title bar with the mark, name, crumb and window buttons | `chrome::title_bar_with(ui, ctx, &info, crumb, centre, extras)` |
+| Title bar with the mesh mark, name, crumb and window buttons | `chrome::title_bar_with(ui, ctx, &info, crumb, centre, extras)` |
 | Backdrop, outline and resize grips | `chrome::backdrop`, `chrome::window_outline`, `chrome::resize_handles` |
 | Splash card | `splash::Splash::new(info).show(ctx)`; `set_status(update_status)` adds the update line; `set_offer(offer)` turns it into the update prompt, and `take_choice()` returns *Update now*, *Download*, *Not now* or *Skip this version* |
 | Update prompt without a splash | `splash::prompt(ctx, &info, &offer)`: the same card over a scrim; keys don't reach the app until it is answered |
 | Maker line ("LEDGER BY" + the NativeCompute logo) | `ui::maker_line(ui, rect, centred, "Ledger")` |
 | NativeCompute logo, tinted | `ui::logo(ui, height, tint)`, clickable: `ui::logo_link(ui, height, tint)` |
 
-**Window buttons** (Windows and Linux) are 32 square at `R_SM` with a hover fill; Close turns `danger` with white. Each has a tooltip. On the Mac the native traffic lights stay.
+**Window buttons** (Windows and Linux) are 32 square at `R_SM` with a hover fill, in the order Minimise, Maximise, Close for both the eye and the Tab key; Close turns `danger` with white. Each has a tooltip. On the Mac the native traffic lights stay.
 
 ### Command palette
 

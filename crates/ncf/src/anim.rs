@@ -149,4 +149,4 @@ pub fn keep_going(ctx: &egui::Context) {
     }
 }
 
-pub const HOVER: f32 = 0.24;
+pub const HOVER: f32 = crate::tokens::MOTION_HOVER;

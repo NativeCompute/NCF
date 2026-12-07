@@ -388,6 +388,8 @@ s32 = 128
 
 [layout]
 home_pad = 28.0
+mark = 22.0
+mark_radius = 7.0
 grid_gap = 18.0
 tile_pad = 22.0
 tile_gap = 10.0

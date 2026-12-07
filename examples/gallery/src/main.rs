@@ -17,7 +17,8 @@ pub const INFO: AppInfo = AppInfo {
     formerly: &[],
 };
 
-const SECTIONS: [(&str, Icon); 9] = [
+const SECTIONS: [(&str, Icon); 10] = [
+    ("Mesh", Icon::Star4),
     ("Type", Icon::Heading),
     ("Controls", Icon::Check),
     ("Surfaces", Icon::Layers),
@@ -53,7 +54,30 @@ struct Gallery {
     jump: Option<f32>,
     size: Option<Vec2>,
     outline: Outline,
+    kit: Kit,
 }
+
+struct Kit {
+    view: usize,
+    sort: usize,
+    size: usize,
+    open: Option<&'static str>,
+    opened_on: u64,
+    title: String,
+    search: String,
+    email: String,
+    sync: bool,
+    sounds: bool,
+}
+
+impl Default for Kit {
+    fn default() -> Kit {
+        Kit { view: 0, sort: 0, size: 0, open: None, opened_on: 0, title: "Quarterly plan".into(), search: String::new(), email: "you@".into(), sync: true, sounds: false }
+    }
+}
+
+const SORTS: [(&str, egui::Key); 4] = [("Newest first", egui::Key::Num1), ("Oldest first", egui::Key::Num2), ("A to Z", egui::Key::Num3), ("Starred", egui::Key::Num4)];
+const PAGE_SIZES: [&str; 2] = ["US Letter", "A4"];
 
 impl Gallery {
     fn new(section: usize) -> Gallery {
@@ -69,7 +93,7 @@ impl Gallery {
             menu_open: false,
             menu_pick: "Newest first".into(),
             opened_on: 0,
-            email: "sam".into(),
+            email: "you".into(),
             busy: false,
             dialog: false,
             row: 0,
@@ -81,6 +105,7 @@ impl Gallery {
             jump: None,
             size: None,
             outline: Outline::default(),
+            kit: Kit::default(),
         }
     }
 }
@@ -89,6 +114,7 @@ impl Gallery {
 struct Outline {
     origin: f32,
     view: f32,
+    end: bool,
     blocks: Vec<(String, f32)>,
 }
 
@@ -118,7 +144,7 @@ fn block(ui: &mut egui::Ui, title: &str, call: &str, body: impl FnOnce(&mut egui
 }
 
 const CASTS: [(&str, ncf::settings::Appearance); 3] = [("System", ncf::settings::Appearance::System), ("Light", ncf::settings::Appearance::Light), ("Dark", ncf::settings::Appearance::Dark)];
-const GROUPS: [(&str, std::ops::Range<usize>); 2] = [("Basics", 0..4), ("More", 4..9)];
+const GROUPS: [(&str, std::ops::Range<usize>); 3] = [("Concept", 0..1), ("Basics", 1..5), ("More", 5..10)];
 
 fn shot_command(section: &str) -> String {
     let cast = if pal().dark { "dark" } else { "light" };
@@ -128,14 +154,15 @@ fn shot_command(section: &str) -> String {
 impl Gallery {
     fn page(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
         match self.section {
-            0 => self.type_page(ui),
-            1 => self.controls_page(ui, shell),
-            2 => self.surfaces_page(ui),
-            3 => self.colour_page(ui),
-            4 => self.icons_page(ui),
-            5 => self.marks_page(ui),
-            6 => self.notices_page(ui, shell),
-            7 => self.motion_page(ui),
+            0 => self.mesh_page(ui, shell),
+            1 => self.type_page(ui),
+            2 => self.controls_page(ui, shell),
+            3 => self.surfaces_page(ui),
+            4 => self.colour_page(ui),
+            5 => self.icons_page(ui),
+            6 => self.marks_page(ui),
+            7 => self.notices_page(ui, shell),
+            8 => self.motion_page(ui),
             _ => self.cloud_page(ui, shell),
         }
     }
@@ -195,7 +222,7 @@ impl NcfApp for Gallery {
             ui::caption(ui, "This page has no blocks.");
             return;
         }
-        let here = o.blocks.iter().rposition(|(_, y)| *y <= o.view + 1.0).unwrap_or(0);
+        let here = if o.end && o.view > 0.0 { o.blocks.len() - 1 } else { o.blocks.iter().rposition(|(_, y)| *y <= o.view + 1.0).unwrap_or(0) };
         egui::ScrollArea::vertical().id_salt("gallery-outline").auto_shrink([false, false]).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
             for (k, (title, y)) in o.blocks.iter().enumerate() {
@@ -248,12 +275,13 @@ impl NcfApp for Gallery {
         let out = area.show(&mut c, |ui| {
             ui.set_max_width(ui.available_width() - 18.0);
             let origin = ui.cursor().top();
-            ctx.data_mut(|d| d.insert_temp(outline_id(), Outline { origin, view: 0.0, blocks: Vec::new() }));
+            ctx.data_mut(|d| d.insert_temp(outline_id(), Outline { origin, view: 0.0, end: false, blocks: Vec::new() }));
             self.page(ui, shell);
             ui.add_space(tokens::LAYOUT_HOME_PAD);
         });
         let mut o = ctx.data(|d| d.get_temp::<Outline>(outline_id())).unwrap_or_default();
         o.view = out.state.offset.y;
+        o.end = out.state.offset.y + out.inner_rect.height() >= out.content_size.y - 1.0;
         self.outline = o;
     }
 
@@ -266,6 +294,190 @@ impl NcfApp for Gallery {
         if action == "delete" {
             shell.ok("Deleted", "The item went to the bin. Nothing else changed.");
         }
+    }
+}
+
+impl Gallery {
+    fn kit_menu(&mut self, ui: &mut egui::Ui, shell: &Shell, id: &'static str, anchor: &egui::Response, items: &[(&str, Option<egui::KeyboardShortcut>)], current: usize) -> Option<usize> {
+        if anchor.clicked() {
+            self.kit.open = if self.kit.open == Some(id) { None } else { Some(id) };
+            self.kit.opened_on = shell.frame_no;
+        }
+        if self.kit.open != Some(id) {
+            return None;
+        }
+        let mut picked = None;
+        let mut rects = vec![anchor.rect];
+        let labels: Vec<&str> = items.iter().map(|(l, _)| *l).collect();
+        let width = ui::menu_width(ui, &labels).max(anchor.rect.width());
+        egui::Area::new(egui::Id::new(("gallery-kit-menu", id))).order(egui::Order::Foreground).fixed_pos(anchor.rect.left_bottom() + Vec2::new(0.0, ui::MENU_OFFSET)).show(ui.ctx(), |ui| {
+            ui::popover_frame().show(ui, |ui| {
+                ui.set_width(width);
+                ui.spacing_mut().item_spacing.y = ui::MENU_GAP;
+                for (k, (label, chord)) in items.iter().enumerate() {
+                    if ui::MenuItem::new(label).chord(chord.as_ref()).selected(k == current).show(ui, &mut rects) {
+                        picked = Some(k);
+                    }
+                }
+            });
+        });
+        if picked.is_some() || (ui::Dismisser { opened_on: self.kit.opened_on }).should_close(ui.ctx(), shell.frame_no, &rects) {
+            self.kit.open = None;
+        }
+        picked
+    }
+
+    fn mesh_page(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
+        let p = pal();
+        let k = ncf::keys::shortcut(egui::Modifiers::COMMAND, egui::Key::K);
+        block(ui, "Buttons", "ui::Btn::primary(label) · .size(Size::Lg) · .busy(true) · ui::icon_button_chord", |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 10.0;
+                ui::Btn::primary("Export").show(ui);
+                ui::Btn::new("Import").show(ui);
+                ui::Btn::ghost("Cancel").show(ui);
+                ui::Btn::danger("Delete item").show(ui);
+                ui::Btn::primary("Disabled").enabled(false).show(ui);
+                ui::icon_button_chord(ui, Icon::Search, "Search", &k, ui::ICON_BUTTON);
+            });
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 10.0;
+                ui::Btn::primary("Small").size(ui::Size::Sm).show(ui);
+                ui::Btn::primary("Medium").show(ui);
+                ui::Btn::primary("Large").size(ui::Size::Lg).show(ui);
+                ui::Btn::new("Saving\u{2026}").busy(true).show(ui);
+            });
+        });
+        block(ui, "Switching views", "ui::seg_tabs(ui, &tabs, current, None)", |ui| {
+            if let Some(v) = ui::seg_tabs(ui, &[ui::SegTab::new("List"), ui::SegTab::new("Cards"), ui::SegTab::new("Read")], self.kit.view, None) {
+                self.kit.view = v;
+            }
+        });
+        block(ui, "Dropdown and select", "ui::select_button · ui::MenuItem · ui::select", |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 16.0;
+                let sort = ui::select_button(ui, "Sort", SORTS[self.kit.sort].0);
+                let items: Vec<(&str, Option<egui::KeyboardShortcut>)> = SORTS.iter().map(|(l, key)| (*l, Some(ncf::keys::shortcut(egui::Modifiers::COMMAND, *key)))).collect();
+                if let Some(v) = self.kit_menu(ui, shell, "sort", &sort, &items, self.kit.sort) {
+                    self.kit.sort = v;
+                }
+                ui::caption(ui, "Page size");
+                let size = ui::select(ui, PAGE_SIZES[self.kit.size], 180.0);
+                let items: Vec<(&str, Option<egui::KeyboardShortcut>)> = PAGE_SIZES.iter().map(|l| (*l, None)).collect();
+                if let Some(v) = self.kit_menu(ui, shell, "size", &size, &items, self.kit.size) {
+                    self.kit.size = v;
+                }
+            });
+        });
+        block(ui, "Fields", "ui::Field::new(&mut text).label(..).icon(..).chord(..).error(..)", |ui| {
+            let find = ncf::keys::shortcut(egui::Modifiers::COMMAND, egui::Key::F);
+            let mut title = std::mem::take(&mut self.kit.title);
+            let mut search = std::mem::take(&mut self.kit.search);
+            let mut email = std::mem::take(&mut self.kit.email);
+            let bad = !email.is_empty() && !email.split_once('@').is_some_and(|(a, b)| !a.is_empty() && !b.is_empty());
+            ui::field_grid(ui, 3, |ui, i| match i {
+                0 => {
+                    ui::Field::new(&mut title).label("Title").hint("Untitled").show(ui);
+                }
+                1 => {
+                    ui::Field::new(&mut search).label("Search every line").hint("Find a word").icon(Icon::Search).chord(Some(&find)).show(ui);
+                }
+                _ => {
+                    ui::Field::new(&mut email).label("Email").hint("you@studio.com").error(bad.then_some("Add the part after @, like you@studio.com")).show(ui);
+                }
+            });
+            self.kit.title = title;
+            self.kit.search = search;
+            self.kit.email = email;
+        });
+        block(ui, "Toggles and choices", "ui::toggle · ui::chip · ui::tag", |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 10.0;
+                ui::toggle(ui, &mut self.kit.sync);
+                ui::body(ui, "Sync my settings");
+                ui.add_space(14.0);
+                ui::toggle(ui, &mut self.kit.sounds);
+                ui::body(ui, "Sounds");
+            });
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 8.0;
+                ui::chip(ui, "Draft 2", ui::Chip::Neutral);
+                ui::chip(ui, "Blue pages", ui::Chip::Info);
+                ui::tag(ui, "Night", Some(0));
+                ui::tag(ui, "Day", Some(1));
+                ui::tag(ui, "Dawn", Some(2));
+            });
+        });
+        block(ui, "Feedback", "shell.ok · shell.ask · shell.open_palette · shell.open_settings · ui::update_box", |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 10.0;
+                if ui::Btn::new("Show a toast").show(ui).clicked() {
+                    shell.ok("Exported", "The file is in your Downloads folder.");
+                }
+                if ui::Btn::new("Confirm dialog").show(ui).clicked() {
+                    shell.ask("Delete this item?", "It goes to the bin. You can bring it back from there.", "Delete", true, "delete");
+                }
+                if ui::Btn::new("Command palette").show(ui).clicked() {
+                    shell.open_palette();
+                }
+                if ui::Btn::new("Settings dialog").show(ui).clicked() {
+                    shell.open_settings("Appearance");
+                }
+            });
+            ui.add_space(12.0);
+            ui.allocate_ui(Vec2::new(ui.available_width().min(520.0), 90.0), |ui| {
+                ui::update_box(ui, "Updating NCF Gallery", "0.5.2 \u{b7} 70%", Some(0.7));
+            });
+        });
+        block(ui, "Empty state", "ui::empty_state(ui, icon, title, body, action)", |ui| {
+            if ui::empty_state(ui, Icon::File, "Nothing in this space yet", "Move an item here from your library, or start a new one.", Some("New item")) {
+                shell.say("New item", "This button makes a new item in a real app.");
+            }
+        });
+        block(ui, "Palette and type", "pal().void, pal().panel, … · theme::type_galley(ctx, text, TYPE_*, colour)", |ui| {
+            let (night, _) = p.tag(Some(0));
+            let (day, _) = p.tag(Some(1));
+            let (dawn, _) = p.tag(Some(2));
+            let swatches = [
+                ("Background", "void", p.void),
+                ("Surface", "panel", p.panel),
+                ("Raised", "panel_2", p.panel_2),
+                ("Text", "text", p.text),
+                ("Secondary text", "text_2", p.text_2),
+                ("Accent", "signal", p.signal),
+                ("Accent wash", "signal_soft", p.signal_soft),
+                ("Success", "ok", p.ok),
+                ("Danger", "danger", p.danger),
+                ("Night", "tag 0", night),
+                ("Day", "tag 1", day),
+                ("Dawn", "tag 2", dawn),
+            ];
+            let cols = ((ui.available_width() + 10.0) / 170.0).floor().max(1.0) as usize;
+            egui::Grid::new("gallery-kit-swatches").spacing(Vec2::new(10.0, 10.0)).show(ui, |ui| {
+                for (i, (name, token, col)) in swatches.iter().enumerate() {
+                    let (rect, _) = ui.allocate_exact_size(Vec2::new(160.0, 40.0), Sense::hover());
+                    let chip = Rect::from_min_size(rect.min, Vec2::splat(40.0));
+                    ui.painter().rect_filled(chip, egui::Rounding::same(theme::R_XS), *col);
+                    ui.painter().rect_stroke(chip.shrink(0.5), egui::Rounding::same(theme::R_XS), Stroke::new(tokens::LINE, p.line));
+                    ui.painter().text(Pos2::new(chip.right() + 10.0, rect.center().y - 1.0), egui::Align2::LEFT_BOTTOM, *name, theme::font_type(tokens::TYPE_LABEL), p.text);
+                    ui.painter().text(Pos2::new(chip.right() + 10.0, rect.center().y + 1.0), egui::Align2::LEFT_TOP, *token, theme::font_mono(theme::T_MICRO), p.text_3);
+                    if (i + 1) % cols == 0 {
+                        ui.end_row();
+                    }
+                }
+            });
+            ui.add_space(16.0);
+            let ctx = ui.ctx().clone();
+            for (text, style) in [("Display", tokens::TYPE_TITLE), ("Section heading", tokens::TYPE_SECTION), ("Body text explains things in plain words, at a comfortable size.", tokens::TYPE_BODY)] {
+                let g = theme::type_galley(&ctx, text, style, p.text);
+                let (rect, _) = ui.allocate_exact_size(g.size(), Sense::hover());
+                ui.painter().galley(rect.min, g, p.text);
+                ui.add_space(6.0);
+            }
+            ui.label(egui::RichText::new("cargo run -p ncf-gallery").font(theme::font_mono(theme::T_BODY)).color(p.text_2));
+        });
     }
 }
 
@@ -402,7 +614,7 @@ impl Gallery {
                     ui::Field::new(&mut email)
                         .label("Email")
                         .hint("you@studio.com")
-                        .error(bad.then_some("Add the part after @, like sam@studio.com"))
+                        .error(bad.then_some("Add the part after @, like you@studio.com"))
                         .show(ui);
                 }
                 _ => {
@@ -980,7 +1192,7 @@ mod tests {
             }
         }
         app.menu_open = true;
-        app.section = 1;
+        app.section = 2;
         h.frames(3, |ctx| app::frame(ctx, &mut app, &mut shell));
         shell.ask("Delete Launch notes?", "It goes to the bin.", "Delete", true, "delete");
         h.frames(3, |ctx| app::frame(ctx, &mut app, &mut shell));

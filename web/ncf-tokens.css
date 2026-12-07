@@ -301,6 +301,8 @@
   --l-inspector-pad: 14px;
   --l-inspector-w: 300px;
   --l-lane-min: 220px;
+  --l-mark: 22px;
+  --l-mark-radius: 7px;
   --l-menu-item-h: 34px;
   --l-menu-w: 230px;
   --l-nav-h: 38px;

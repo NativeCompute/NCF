@@ -27,7 +27,7 @@ ui.horizontal(|ui| {
 });
 ```
 
-- Content is capped at 1100 px wide and sits on the left, so the wallpaper shows to the right on wide windows.
+- The stage has no padding of its own: pad the page with `tokens::LAYOUT_HOME_PAD`. Content is capped at 1100 px wide and sits on the left, so the stage shows to the right on wide windows.
 - `giant_fit` shrinks a long title down to its minimum, then ellipsises. A title a person typed always goes through it.
 
 ## Empty state

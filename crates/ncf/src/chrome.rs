@@ -5,8 +5,9 @@ use crate::theme::{self, pal};
 use crate::Os;
 
 pub const TITLE_H: f32 = crate::tokens::LAYOUT_TITLEBAR_H;
-pub const MARK: f32 = 22.0;
+pub const MARK: f32 = crate::tokens::LAYOUT_MARK;
 pub const WINDOW_BUTTON: f32 = 32.0;
+pub const WINDOW_GAP: f32 = 4.0;
 pub const TRAFFIC_LIGHTS: f32 = 78.0;
 pub const MIN_SIZE: Vec2 = Vec2::new(880.0, 580.0);
 
@@ -168,7 +169,7 @@ pub fn title_bar_with(
 
     row.spacing_mut().item_spacing.x = 10.0;
     let (mark, _) = row.allocate_exact_size(Vec2::splat(MARK), Sense::hover());
-    app.mark.paint(row.painter(), mark);
+    theme::mesh(row.painter(), mark, crate::tokens::LAYOUT_MARK_RADIUS, theme::MeshKind::Mark);
     row.label(egui::RichText::new(app.name).font(theme::font_type(crate::tokens::TYPE_LANE)).color(p.text));
     if let Some(c) = crumb.filter(|c| !c.is_empty()) {
         row.label(egui::RichText::new("/").font(theme::font(theme::T_SM)).color(p.line_strong));
@@ -183,24 +184,28 @@ pub fn title_bar_with(
         centre(&mut m);
     }
 
-    row.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        ui.spacing_mut().item_spacing.x = 4.0;
-        let buttons = !crate::WEB && !native_frame(crate::OS);
-        ui.add_space(if buttons { crate::tokens::LAYOUT_TITLEBAR_PAD * 0.5 } else { crate::tokens::LAYOUT_TITLEBAR_PAD } - 4.0);
-        if buttons {
-            if window_button(ui, Glyph::Close, "Close") {
-                ctx.send_viewport_cmd(ViewportCommand::Close);
-            }
-            let max = maximized(ctx);
-            if window_button(ui, if max { Glyph::Restore } else { Glyph::Max }, if max { "Restore" } else { "Maximise" }) {
-                ctx.send_viewport_cmd(ViewportCommand::Maximized(!max));
-            }
-            if window_button(ui, Glyph::Min, "Minimise") {
-                ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
-            }
+    let buttons = !crate::WEB && !native_frame(crate::OS);
+    let gap = WINDOW_GAP;
+    let strip_w = if buttons { WINDOW_BUTTON * 3.0 + gap * 2.0 + crate::tokens::LAYOUT_TITLEBAR_PAD * 0.5 } else { crate::tokens::LAYOUT_TITLEBAR_PAD };
+    let strip = Rect::from_min_max(Pos2::new(full.right() - strip_w, full.top()), full.max);
+    if buttons {
+        let mut w = ui.new_child(egui::UiBuilder::new().max_rect(strip).layout(egui::Layout::left_to_right(egui::Align::Center)));
+        w.spacing_mut().item_spacing.x = gap;
+        if window_button(&mut w, Glyph::Min, "Minimise") {
+            ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
         }
-        extra(ui);
-    });
+        let max = maximized(ctx);
+        if window_button(&mut w, if max { Glyph::Restore } else { Glyph::Max }, if max { "Restore" } else { "Maximise" }) {
+            ctx.send_viewport_cmd(ViewportCommand::Maximized(!max));
+        }
+        if window_button(&mut w, Glyph::Close, "Close") {
+            ctx.send_viewport_cmd(ViewportCommand::Close);
+        }
+    }
+    let rest = Rect::from_min_max(Pos2::new(row.cursor().min.x, full.top()), Pos2::new(strip.left() - gap * 2.0, full.bottom()));
+    let mut e = ui.new_child(egui::UiBuilder::new().max_rect(rest).layout(egui::Layout::right_to_left(egui::Align::Center)));
+    e.spacing_mut().item_spacing.x = gap;
+    extra(&mut e);
 
     ui.advance_cursor_after_rect(full);
 }

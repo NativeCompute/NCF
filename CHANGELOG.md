@@ -2,9 +2,9 @@
 
 NCF follows [semantic versioning](https://semver.org). Apps pin a tag, so nothing here reaches an app until it moves to that tag.
 
-## 0.5.1-mesh.1 (unreleased, `ncf-mesh` branch only)
+## 0.5.1-mesh.1 (2026-12-07, `ncf-mesh` branch only, tag `v0.5.1-mesh.1`)
 
-The Mesh & Grain look, built on the `ncf-mesh` branch from v0.5.1. This branch is never merged into `main`; apps that want it pin a `v0.5.1-mesh.N` tag. The reference is in `docs/reference/`.
+The Mesh & Grain look, built on the `ncf-mesh` branch from v0.5.1. This branch is never merged into `main`; apps that want it pin a `v0.5.1-mesh.N` tag. The reference is in `docs/reference/`. The crate version stays 0.5.1; only the tag carries the Mesh name. The web side (`web/ncf.css`, the web gallery and the panel) keeps the v0.5.1 look on this branch.
 
 ### Tokens
 
@@ -147,6 +147,16 @@ Every component follows brief §7, on the phase 1 roles and sizes and the phase 
 - **Updater:** step markers are icons: a check for done steps, the spinner for the current one, a warning for the one that failed, and nothing for steps not reached.
 - **Gallery:** uses the shell. Sections are in the sidebar, the cast switch is in the toolbar, "On this page" in the inspector jumps to a block, and the status bar counts sections, blocks and icons. New flags `--size WxH` and `--palette "query"`.
 - **Tests:** region sizes at 1320×900, the inspector hiding at 1000 wide, no gaps or overlaps at 880×580; palette ranking; Ctrl+K, typing, ↓ ↓ Enter and Esc, and no palette during a confirmation; the sidebar footer signed out; Tab reaching the search trigger, the sidebar links and Settings with a ring; shell colour pairs at 4.5:1 in both casts; no dots in the updater.
+
+### Docs and gallery
+
+- **Gallery Mesh page.** The gallery's first page mirrors the concept's Components view block for block, with neutral wording: buttons, switching views, dropdown and select, fields, toggles and choices, feedback (a real toast, confirmation, palette and Settings, and the update box), the empty state, and palette and type. `--section mesh`. The sidebar groups are now Concept, Basics and More, and "On this page" marks the last block when the page is scrolled to the end.
+- **Docs rewritten for Mesh:** `design-language.md` (the five rules, colour roles per cast, the mesh, type, space and shape, the shell, components, motion, what not to do), `AGENTS.md` (Do and Never), `motion.md` (150 ms hover, the press nudge, toast timings, no overshoot), plus `brand.md`, `app-anatomy.md`, `recipes.md` and the README.
+- **Shots:** `docs/shots` regenerated for all ten gallery pages in both casts, including the new `mesh-*.png`. The `web-*.png` shots are unchanged.
+- **Title bar:** the mark is the 22 px mesh square at radius 7 (`theme::mesh(.., MeshKind::Mark)`, new tokens `layout.mark` and `layout.mark_radius`), as the brief asks; the app's own mark still makes its window and taskbar icon. The window buttons are laid out and reached by Tab in the order Minimise, Maximise, Close (`chrome::WINDOW_GAP`).
+- **Sidebar:** the line above the footer stops at the side padding, as in the concept.
+- **Motion:** `anim::HOVER` is `tokens::MOTION_HOVER` (150 ms) instead of a hand-written 240 ms.
+- **Sample text:** the email field on the Controls page uses a neutral `you@` sample, like the Mesh page.
 
 ### Contrast changes from the reference
 

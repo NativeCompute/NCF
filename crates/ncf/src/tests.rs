@@ -1738,6 +1738,14 @@ fn tab_reaches_the_search_trigger_and_every_sidebar_link_with_a_ring() {
     assert!(in_title >= 1, "the search trigger was not reached: {seen:?}");
     assert!(in_side >= 5, "only {in_side} sidebar stops: {seen:?}");
     assert!(settings, "the Settings link was not reached");
+    let mut buttons: Vec<f32> = Vec::new();
+    for r in seen.iter().filter(|r| r.bottom() <= 52.0 && r.width() == crate::chrome::WINDOW_BUTTON) {
+        if !buttons.contains(&r.left()) {
+            buttons.push(r.left());
+        }
+    }
+    assert_eq!(buttons.len(), 3, "window buttons: {buttons:?}");
+    assert!(buttons.windows(2).all(|w| w[0] < w[1]), "window buttons are not reached left to right: {buttons:?}");
 }
 
 #[test]

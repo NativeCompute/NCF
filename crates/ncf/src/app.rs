@@ -808,7 +808,7 @@ fn sidebar<A: NcfApp>(ui: &mut egui::Ui, rect: Rect, app: &mut A, shell: &mut Sh
         ui.spacing_mut().item_spacing.y = 2.0;
         app.sidebar(ui, shell);
     });
-    ui.painter().line_segment([Pos2::new(rect.left(), foot_top + 0.5), Pos2::new(rect.right() - tokens::LINE, foot_top + 0.5)], Stroke::new(tokens::LINE, p.line));
+    ui.painter().line_segment([Pos2::new(inner.left(), foot_top + 0.5), Pos2::new(inner.right(), foot_top + 0.5)], Stroke::new(tokens::LINE, p.line));
     let foot = Rect::from_min_max(Pos2::new(inner.left(), foot_top + tokens::LINE + FOOT_GAP), inner.max);
     let mut f = region_ui(ui, foot, Layout::top_down(Align::Min));
     f.spacing_mut().item_spacing.y = 4.0;
